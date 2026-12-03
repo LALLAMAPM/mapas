@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cortes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cortes">
+<meta name="theme-color" content="#F7F1E3">
+<meta name="color-scheme" content="light">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{color-scheme:light;--bg:#F7F1E3;--card:#FFFBF2;--card2:#EFE7D5;--line:#E0D6C0;--ink:#1A1611;--ink2:#5B5244;--ink3:#8B8171;--or:#C2410C;--ors:#FBE4D2;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#vista{position:relative;flex:1 1 52%;min-height:0;touch-action:none}
+#vista canvas{display:block;width:100%;height:100%;touch-action:none}
+.tope{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:6px;z-index:2}
+.tope button{flex:1;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 14px var(--font);padding:9px 4px;border-radius:12px}
+.tope button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+.ctrl{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.ctrl button{border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 13px var(--font);padding:9px 12px;border-radius:12px;min-width:44px;min-height:44px}
+.ctrl button[aria-pressed="true"]{background:var(--or);border-color:var(--or);color:var(--card)}
+#panel{flex:1 1 48%;min-height:0;overflow-y:auto;background:var(--bg);border-top:2px solid var(--ink);padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink2);font:700 13px var(--font);padding:8px 12px;border-radius:99px;display:flex;align-items:center;gap:6px}
+.cat i{width:10px;height:10px;border-radius:50%;display:block}
+.cat[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+.lista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pz{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px var(--font);padding:11px 12px;border-radius:12px;min-height:48px}
+.pz i{flex:none;width:12px;height:12px;border-radius:4px}
+.pz.on{border-color:var(--ink);background:var(--ors)}
+.det{background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:14px;margin-bottom:12px}
+.det .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.det h2{margin:0;font-size:20px;letter-spacing:-.01em}
+.det .alias{color:var(--ink3);font-size:14px;margin:2px 0 8px}
+.det p{margin:0 0 8px;font-size:15px;line-height:1.45}
+.det .tip{background:var(--ors);border-radius:10px;padding:9px 11px;margin:0}
+.det .tip b{color:var(--or)}
+.det .x{border:0;background:var(--card2);color:var(--ink2);font:700 13px var(--font);border-radius:10px;padding:8px 11px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-top:6px}
+.tag i{width:10px;height:10px;border-radius:50%}
+.nota{font-size:13px;color:var(--ink3);line-height:1.45;margin:14px 2px 0}
+.sec{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:14px 2px 8px}
+#rot{position:absolute;left:12px;bottom:12px;z-index:2;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:7px 11px;font:700 13px var(--font);max-width:60%;display:none}
+@media (min-width:900px){body{flex-direction:row}#vista{flex:1 1 60%}#panel{flex:0 0 40%;border-top:0;border-left:2px solid var(--ink)}}
+</style>
+</head>
+<body>
+<div id="vista">
+  <div class="tope" id="animales"></div>
+  <div id="rot"></div>
+  <div class="ctrl">
+    <button type="button" id="bDentro" aria-pressed="false">Por dentro</button>
+    <button type="button" id="bSeparar" aria-pressed="false">Separar</button>
+    <button type="button" id="bCentrar" aria-label="Volver a la vista inicial">⟲</button>
+  </div>
+</div>
+<div id="panel"></div>
+<script src="three.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ============ datos ============ */
+var CAT = {
+  parrilla:{n:"Parrilla", c:"#C2410C"},
+  horno:{n:"Horno", c:"#E8A33D"},
+  plancha:{n:"Plancha", c:"#6F9A5C"},
+  olla:{n:"Olla", c:"#8B5E3C"},
+  crudo:{n:"Crudo", c:"#D9777A"},
+  achura:{n:"Achura", c:"#5B4A6B"}
+};
+// p: centro [x,y,z]  s: tamaño [x,y,z]  g: forma (b caja, e esfera, c cilindro, t toro)  in: va por dentro
+var A = [
+{ id:"vaca", n:"Vaca", piel:0xE9DCC4, osc:0x3A2E26, cam:{r:9.2,t:0.95,f:1.15}, mira:[0.2,1.6,0],
+  nota:"Proporciones didácticas, no anatómicas. Los cortes son los de la carnicería argentina.",
+  neutras:[
+    ["piel",[2.75,1.95,0],[0.62,0.6,0.72]],["piel",[3.18,1.78,0],[0.4,0.42,0.56]],["osc",[3.39,1.76,0],[0.05,0.3,0.44]],
+    ["piel",[2.66,2.36,0.42],[0.24,0.1,0.3]],["piel",[2.66,2.36,-0.42],[0.24,0.1,0.3]],
+    ["osc",[2.82,2.42,0.22],[0.08,0.22,0.08]],["osc",[2.82,2.42,-0.22],[0.08,0.22,0.08]],
+    ["osc",[1.4,0.12,0.42],[0.34,0.22,0.34]],["osc",[1.4,0.12,-0.42],[0.34,0.22,0.34]],
+    ["osc",[-1.35,0.12,0.42],[0.34,0.22,0.34]],["osc",[-1.35,0.12,-0.42],[0.34,0.22,0.34]]
+  ],
+  cortes:[
+    {id:"cogote",n:"Cogote",a:"Cuello",cat:"olla",ps:[[[2.05,1.92,0],[0.5,0.66,0.92]]],t:"El cuello. Trabaja todo el día: mucho tejido conectivo y hueso.",tip:"Rey del <b>puchero</b> y del caldo. Cocción larga y húmeda."},
+    {id:"aguja",n:"Aguja",a:"Chuck",cat:"olla",ps:[[[1.5,2.075,0],[0.6,0.45,1.3]]],t:"Sobre las primeras vértebras, arriba de la paleta. Sabrosa y con vetas de grasa.",tip:"<b>Carne picada</b> de primera, estofado o milanesas económicas."},
+    {id:"bife_ancho",n:"Bife ancho",a:"Ojo de bife · ribeye",cat:"parrilla",ps:[[[0.85,2.075,0],[0.7,0.45,1.34]]],t:"Las costillas del medio. El ojo de bife es ese mismo músculo sin hueso.",tip:"Fuego fuerte y poco tiempo: <b>jugoso o a punto</b>."},
+    {id:"bife_angosto",n:"Bife angosto",a:"Bife de chorizo",cat:"parrilla",ps:[[[0.1,2.075,0],[0.8,0.45,1.34]]],t:"Sigue al bife ancho, sobre el lomo. Grueso y con su tapa de grasa.",tip:"Sellalo primero <b>del lado de la grasa</b>, de canto."},
+    {id:"cuadril",n:"Cuadril",a:"Rump",cat:"parrilla",ps:[[[-0.7,2.075,0],[0.8,0.45,1.36]]],t:"La cadera. Grande, magra y de sabor marcado.",tip:"Bifes a la parrilla o <b>entero al horno</b>."},
+    {id:"nalga",n:"Nalga",a:"Top round",cat:"plancha",ps:[[[-1.4,2.05,0],[0.6,0.5,1.24]]],t:"La parte alta de la pata trasera, por dentro. Magra y pareja.",tip:"La clásica <b>milanesa</b> y los bifes finos a la plancha."},
+    {id:"tapa_nalga",n:"Tapa de nalga",a:"Picaña",cat:"parrilla",ps:[[[-1.4,2.05,0.66],[0.58,0.48,0.06]],[[-1.4,2.05,-0.66],[0.58,0.48,0.06]]],t:"La tapa que cubre la nalga, con una capa gruesa de grasa.",tip:"Entera a la <b>parrilla, con la grasa para abajo</b> al principio."},
+    {id:"paleta",n:"Paleta",a:"Espaldilla",cat:"horno",ps:[[[1.5,1.6,0],[0.6,0.5,1.24]]],t:"El hombro, alrededor del omóplato. Magra pero con nervios.",tip:"<b>Al horno</b>, estofado o picada para hamburguesas."},
+    {id:"marucha",n:"Marucha",a:"Tapa de paleta",cat:"parrilla",ps:[[[1.5,1.6,0.65],[0.55,0.48,0.06]],[[1.5,1.6,-0.65],[0.55,0.48,0.06]]],t:"Cubre el omóplato por afuera, con un nervio que la cruza.",tip:"Barata y muy sabrosa a la <b>parrilla</b>."},
+    {id:"tapa_asado",n:"Tapa de asado",a:"Rib cap",cat:"horno",ps:[[[0.8,1.75,0],[0.8,0.2,1.34]]],t:"La capa de carne que tapa el asado por arriba.",tip:"<b>Al horno con papas</b> o a la parrilla bien despacio."},
+    {id:"asado",n:"Asado",a:"Tira de costilla",cat:"parrilla",ps:[[[0.8,1.4,0],[0.8,0.5,1.3]]],t:"Las costillas cortadas en tiras, con carne y grasa entre los huesos.",tip:"El de siempre: <b>fuego bajo, primero del lado del hueso</b>."},
+    {id:"falda",n:"Falda",a:"Plate",cat:"olla",ps:[[[0.8,1.07,0],[0.8,0.2,1.2]]],t:"La parte baja de las costillas. Hueso, grasa y carne.",tip:"Va al <b>puchero</b>; también deshuesada y arrollada."},
+    {id:"vacio",n:"Vacío",a:"Flank",cat:"parrilla",ps:[[[0,1.45,0],[0.8,0.76,1.3]]],t:"El flanco, entre las costillas y la pata trasera. Fibroso y muy sabroso.",tip:"<b>Una hora y media a fuego lento</b>, primero del lado de la grasa."},
+    {id:"matambre",n:"Matambre",a:"Debajo del cuero",cat:"horno",ps:[[[0.35,1.25,0.67],[1.3,0.36,0.05]],[[0.35,1.25,-0.67],[1.3,0.36,0.05]]],t:"Una capa fina entre el cuero y las costillas.",tip:"<b>Arrollado</b>, a la pizza o a la parrilla bien finito."},
+    {id:"colita",n:"Colita de cuadril",a:"Tri-tip",cat:"parrilla",ps:[[[-0.75,1.75,0],[0.7,0.2,1.36]]],t:"La punta triangular del cuadril, abajo.",tip:"Entera a la <b>parrilla</b>: tierna y económica."},
+    {id:"bola_lomo",n:"Bola de lomo",a:"Knuckle",cat:"plancha",ps:[[[-0.75,1.38,0],[0.7,0.5,1.24]]],t:"Músculo redondo de la pata trasera, por delante.",tip:"<b>Milanesas</b>, carne al jugo o vitel toné."},
+    {id:"cuadrada",n:"Cuadrada",a:"Bottom round",cat:"horno",ps:[[[-1.4,1.62,0],[0.6,0.36,1.24]]],t:"Pata trasera, por fuera. Magra y de fibra gruesa.",tip:"Milanesas, <b>al horno mechada</b> o estofado."},
+    {id:"peceto",n:"Peceto",a:"Eye of round",cat:"horno",ps:[[[-1.45,1.25,0],[0.5,0.36,0.9]]],t:"Un cilindro de carne magra, sin grasa, en la pata trasera.",tip:"El del <b>vitel toné</b> y el peceto al horno."},
+    {id:"pecho",n:"Pecho",a:"Brisket",cat:"olla",ps:[[[1.55,1.2,0],[0.6,0.42,1.1]]],t:"Debajo del cogote, entre las patas delanteras. Duro y con grasa.",tip:"<b>Puchero</b> o ahumado muchas horas."},
+    {id:"brazuelo",n:"Brazuelo",a:"Osobuco delantero",cat:"olla",ps:[[[1.4,0.62,0.42],[0.3,0.82,0.3]],[[1.4,0.62,-0.42],[0.3,0.82,0.3]]],t:"La pata delantera del codo para abajo.",tip:"<b>Osobuco</b> o guiso: el colágeno le da cuerpo a la salsa."},
+    {id:"garron",n:"Tortuguita",a:"Garrón · osobuco trasero",cat:"olla",ps:[[[-1.35,0.62,0.42],[0.3,0.82,0.3]],[[-1.35,0.62,-0.42],[0.3,0.82,0.3]]],t:"La pata trasera, abajo de la nalga.",tip:"<b>Cocción larga</b>: guiso, sopa o braseado."},
+    {id:"rabo",n:"Rabo",a:"Cola",cat:"olla",g:"c",ps:[[[-2.05,1.55,0],[0.12,1.0,0.12],[0,0,0.25]]],t:"La cola, en rodajas con hueso.",tip:"<b>Rabo estofado</b> en vino: horas de olla."},
+    {id:"lomo",n:"Lomo",a:"Solomillo",cat:"parrilla",in:1,ps:[[[-0.2,1.72,0],[1.2,0.24,0.5]]],t:"Va por dentro, bajo la columna. Casi no trabaja: el corte más tierno.",tip:"<b>Medallones</b>, al horno en costra o crudo en carpaccio."},
+    {id:"entrana",n:"Entraña",a:"Diafragma",cat:"parrilla",in:1,ps:[[[0.42,1.45,0],[0.06,0.7,1.1]]],t:"El músculo que separa el pecho del abdomen.",tip:"<b>Fuego fuerte y rápido</b>, con su telita."},
+    {id:"mollejas",n:"Mollejas",a:"Timo",cat:"achura",in:1,g:"e",ps:[[[1.8,1.62,0.18],[0.16,0.14,0.16]],[[1.8,1.62,-0.18],[0.16,0.14,0.16]]],t:"Una glándula en el cuello y el pecho del animal joven.",tip:"A la <b>parrilla con limón</b>, bien doradas."},
+    {id:"corazon",n:"Corazón",a:"",cat:"achura",in:1,g:"e",ps:[[[1.1,1.35,0],[0.22,0.26,0.2]]],t:"Músculo puro, sin grasa.",tip:"En <b>brochettes</b> o al disco, cortado fino."},
+    {id:"higado",n:"Hígado",a:"",cat:"achura",in:1,g:"e",ps:[[[0.62,1.3,0.22],[0.3,0.12,0.26]]],t:"Grande y de sabor fuerte.",tip:"<b>Encebollado</b>, vuelta y vuelta para que no quede duro."},
+    {id:"rinones",n:"Riñones",a:"",cat:"achura",in:1,g:"e",ps:[[[-0.45,1.82,0.24],[0.14,0.1,0.1]],[[-0.45,1.82,-0.24],[0.14,0.1,0.1]]],t:"Dos, pegados al techo del abdomen.",tip:"<b>Al ajillo</b> o a la parrilla, bien limpios."},
+    {id:"chinchulines",n:"Chinchulines",a:"Intestino delgado",cat:"achura",in:1,g:"t",ps:[[[-0.05,1.25,0],[0.24,0.24,0.06],[1.57,0,0]]],t:"El intestino delgado, trenzado.",tip:"<b>Bien crocantes</b>, al final del asado."},
+    {id:"tripa",n:"Tripa gorda",a:"Intestino grueso",cat:"achura",in:1,g:"c",ps:[[[-0.65,1.2,0],[0.12,0.7,0.12],[0,0,1.57]]],t:"El intestino grueso.",tip:"Rellena o <b>a la parrilla hasta que cruja</b>."},
+    {id:"mondongo",n:"Mondongo",a:"Estómago",cat:"achura",in:1,g:"e",ps:[[[0.2,1.3,-0.22],[0.3,0.22,0.22]]],t:"El estómago, en láminas.",tip:"El clásico <b>mondongo a la española</b> o en busecca."},
+    {id:"lengua",n:"Lengua",a:"",cat:"achura",in:1,ps:[[[3.0,1.66,0],[0.6,0.1,0.22]]],t:"Músculo dentro de la boca.",tip:"<b>Hervida y a la vinagreta</b>."},
+    {id:"sesos",n:"Sesos",a:"",cat:"achura",in:1,g:"e",ps:[[[2.72,2.08,0],[0.2,0.14,0.2]]],t:"Muy delicados y suaves.",tip:"<b>Rebozados</b> o en buñuelos."}
+  ]},
+{ id:"cerdo", n:"Cerdo", piel:0xF0C9B8, osc:0x8C5A4A, cam:{r:8.2,t:0.95,f:1.15}, mira:[0.2,1.3,0],
+  nota:"Las proporciones son didácticas. En el cerdo casi todo va a la parrilla o al horno.",
+  neutras:[
+    ["piel",[2.35,1.6,0],[0.6,0.6,0.7]],["piel",[2.78,1.48,0],[0.32,0.32,0.4]],["osc",[2.95,1.48,0],[0.04,0.24,0.32]],
+    ["piel",[2.28,2.02,0.28],[0.2,0.22,0.06]],["piel",[2.28,2.02,-0.28],[0.2,0.22,0.06]],
+    ["osc",[1.25,0.12,0.36],[0.24,0.2,0.24]],["osc",[1.25,0.12,-0.36],[0.24,0.2,0.24]],["osc",[-1.25,0.12,0.36],[0.24,0.2,0.24]],["osc",[-1.25,0.12,-0.36],[0.24,0.2,0.24]]
+  ],
+  cortes:[
+    {id:"bondiola",n:"Bondiola",a:"Cogote · capocollo",cat:"horno",ps:[[[1.45,1.78,0],[0.6,0.42,1.12]]],t:"El cuello, con grasa infiltrada.",tip:"<b>Al horno o braseada</b>, o curada como fiambre."},
+    {id:"carre",n:"Carré",a:"Costillas del lomo",cat:"parrilla",ps:[[[0.35,1.78,0],[1.6,0.42,1.16]]],t:"Toda la parte alta del lomo, con o sin hueso.",tip:"<b>Costeletas</b> a la parrilla o el carré entero al horno."},
+    {id:"jamon",n:"Jamón",a:"Pernil",cat:"horno",ps:[[[-1.25,1.45,0],[0.9,1.08,1.16]]],t:"La pata trasera entera. La pieza más grande.",tip:"<b>Pernil al horno</b> o curado como jamón crudo."},
+    {id:"paleta_c",n:"Paleta",a:"Pata delantera",cat:"horno",ps:[[[1.45,1.25,0],[0.6,0.64,1.12]]],t:"El hombro y la pata delantera.",tip:"<b>Al horno lento</b> o desmechada."},
+    {id:"pechito",n:"Pechito",a:"Costillas · ribs",cat:"parrilla",ps:[[[0.55,1.3,0],[0.9,0.54,1.1]]],t:"Las costillas con su carne.",tip:"El <b>pechito de cerdo</b> a la parrilla con limón."},
+    {id:"panceta",n:"Panceta",a:"Bacon",cat:"plancha",ps:[[[-0.35,1.25,0],[0.7,0.64,1.12]]],t:"La panza: capas de grasa y carne.",tip:"Ahumada, <b>a la plancha</b>, o entera crocante al horno."},
+    {id:"matambrito",n:"Matambrito",a:"",cat:"parrilla",ps:[[[0.15,1.3,0.58],[1.2,0.5,0.05]],[[0.15,1.3,-0.58],[1.2,0.5,0.05]]],t:"La capa fina entre el cuero y las costillas.",tip:"<b>A la pizza</b> o a la parrilla, finito y tierno."},
+    {id:"codillo",n:"Codillo",a:"Garrón",cat:"olla",ps:[[[1.25,0.55,0.36],[0.26,0.66,0.26]],[[1.25,0.55,-0.36],[0.26,0.66,0.26]],[[-1.25,0.55,0.36],[0.26,0.66,0.26]],[[-1.25,0.55,-0.36],[0.26,0.66,0.26]]],t:"Las patas, del codo para abajo.",tip:"<b>Hervido y después al horno</b> hasta que la piel cruja."},
+    {id:"solomillo",n:"Solomillo",a:"Lomito de cerdo",cat:"plancha",in:1,ps:[[[0.2,1.55,0],[1.1,0.18,0.4]]],t:"El lomo interno, la parte más tierna.",tip:"<b>Medallones a la plancha</b> o entero con mostaza y miel."},
+    {id:"higado_c",n:"Hígado",a:"",cat:"achura",in:1,g:"e",ps:[[[0.75,1.25,0.15],[0.26,0.12,0.24]]],t:"Más suave que el de vaca.",tip:"Va a los <b>patés</b> y al morcón."},
+    {id:"rinon_c",n:"Riñones",a:"",cat:"achura",in:1,g:"e",ps:[[[-0.2,1.58,0.2],[0.12,0.09,0.09]],[[-0.2,1.58,-0.2],[0.12,0.09,0.09]]],t:"Pegados al lomo, por dentro.",tip:"<b>Al jerez</b> o a la parrilla."},
+    {id:"chinchu_c",n:"Chinchulines",a:"",cat:"achura",in:1,g:"t",ps:[[[-0.4,1.15,0],[0.2,0.2,0.05],[1.57,0,0]]],t:"El intestino; también se usa como tripa de chorizo.",tip:"<b>Crocantes</b> a la parrilla."}
+  ]},
+{ id:"cordero", n:"Cordero", piel:0xF4ECDD, osc:0x3A2E26, cam:{r:8,t:0.95,f:1.15}, mira:[0.2,1.45,0],
+  nota:"El cordero se corta en pocas piezas grandes. Muchas veces se hace entero a la cruz.",
+  neutras:[
+    ["osc",[2.3,1.95,0],[0.5,0.48,0.5]],["osc",[2.62,1.8,0],[0.3,0.3,0.34]],
+    ["osc",[2.22,2.2,0.32],[0.22,0.08,0.18]],["osc",[2.22,2.2,-0.32],[0.22,0.08,0.18]],
+    ["osc",[1.2,0.14,0.32],[0.16,0.24,0.16]],["osc",[1.2,0.14,-0.32],[0.16,0.24,0.16]],["osc",[-1.15,0.14,0.32],[0.16,0.24,0.16]],["osc",[-1.15,0.14,-0.32],[0.16,0.24,0.16]]
+  ],
+  cortes:[
+    {id:"cogote_o",n:"Cogote",a:"Cuello",cat:"olla",ps:[[[1.75,1.85,0],[0.5,0.5,0.66]]],t:"El cuello, con mucho hueso.",tip:"<b>Guiso</b> o cazuela."},
+    {id:"costillar",n:"Costillar",a:"Carré",cat:"parrilla",ps:[[[0.4,1.9,0],[1.6,0.4,1.0]]],t:"Las costillas con el lomo. Lo más tierno del cordero.",tip:"<b>Costillitas a la parrilla</b> o el carré al horno con hierbas."},
+    {id:"paleta_o",n:"Paleta",a:"Brazuelo",cat:"horno",ps:[[[1.2,1.45,0],[0.6,0.6,1.0]]],t:"El hombro con la pata delantera.",tip:"<b>Al horno lento</b> con ajo y romero."},
+    {id:"pecho_o",n:"Pecho y falda",a:"",cat:"olla",ps:[[[0.35,1.4,0],[1.1,0.6,1.0]]],t:"La parte baja del costillar.",tip:"Guiso, <b>estofado</b> o cocido largo y después dorado."},
+    {id:"pierna",n:"Pierna",a:"Gigot",cat:"horno",ps:[[[-1.1,1.55,0],[0.75,1.0,1.06]]],t:"La pata trasera entera: magra y de fibra pareja.",tip:"El <b>gigot al horno</b> con ajo y romero."},
+    {id:"garron_o",n:"Garrón",a:"Osobuco de cordero",cat:"olla",ps:[[[-1.15,0.62,0.32],[0.24,0.72,0.24]],[[-1.15,0.62,-0.32],[0.24,0.72,0.24]],[[1.2,0.62,0.32],[0.24,0.72,0.24]],[[1.2,0.62,-0.32],[0.24,0.72,0.24]]],t:"Las patas, con hueso central y colágeno.",tip:"<b>Braseado tres horas</b> en vino tinto."},
+    {id:"mollejas_o",n:"Mollejas",a:"",cat:"achura",in:1,g:"e",ps:[[[1.55,1.6,0],[0.12,0.1,0.12]]],t:"Chicas y muy suaves.",tip:"<b>A la parrilla</b>, doradas con limón."},
+    {id:"rinon_o",n:"Riñones",a:"",cat:"achura",in:1,g:"e",ps:[[[-0.3,1.78,0.18],[0.1,0.08,0.08]],[[-0.3,1.78,-0.18],[0.1,0.08,0.08]]],t:"Dos, pegados al lomo.",tip:"<b>Al ajillo</b> o en brochettes."},
+    {id:"higado_o",n:"Hígado",a:"",cat:"achura",in:1,g:"e",ps:[[[0.55,1.4,0.12],[0.22,0.1,0.2]]],t:"Tierno y suave.",tip:"<b>Encebollado</b> o a la plancha."}
+  ]},
+{ id:"pescado", n:"Pescado", piel:0xC9D6DF, osc:0x2F4658, cam:{r:8.4,t:1.05,f:1.2}, mira:[0.1,1.6,0],
+  nota:"Un pescado redondo, tipo salmón o dorado. En los planos, como el lenguado, el corte es distinto.",
+  neutras:[
+    ["osc",[2.3,1.78,0.24],[0.14,0.14,0.1]],["osc",[2.3,1.78,-0.24],[0.14,0.14,0.1]],
+    ["piel",[0.3,2.32,0],[1.3,0.34,0.07]],["piel",[-2.25,1.6,0],[0.55,1.15,0.06]],
+    ["piel",[0.9,1.18,0.3],[0.44,0.1,0.3]],["piel",[0.9,1.18,-0.3],[0.44,0.1,0.3]]
+  ],
+  cortes:[
+    {id:"cabeza",n:"Cabeza",a:"Para fumet",cat:"olla",ps:[[[2.1,1.62,0],[0.7,0.85,0.56]]],t:"Casi no tiene carne, pero tiene todo el sabor.",tip:"Sin agallas, <b>20 minutos de hervor</b> y tenés el fumet."},
+    {id:"carrillera",n:"Carrillera",a:"Cachete",cat:"plancha",ps:[[[2.2,1.58,0.3],[0.34,0.3,0.06]],[[2.2,1.58,-0.3],[0.34,0.3,0.06]]],t:"Dos bocados redondos a los costados de la cabeza.",tip:"<b>Vuelta y vuelta en manteca.</b>"},
+    {id:"collar",n:"Collar",a:"Kama",cat:"parrilla",ps:[[[1.6,1.6,0],[0.36,0.95,0.62]]],t:"El aro de carne detrás de la cabeza. La parte más grasa.",tip:"A la <b>parrilla</b> con sal, y se come con la mano."},
+    {id:"lomo_p",n:"Lomo",a:"Filet dorsal",cat:"crudo",ps:[[[0.1,1.95,0],[2.6,0.42,0.6]]],t:"La parte alta del filet, sin espinas finas.",tip:"La mejor parte para <b>sushi, sashimi o tartar</b>."},
+    {id:"ventresca",n:"Ventresca",a:"Panza",cat:"plancha",ps:[[[0.3,1.4,0],[2.0,0.4,0.58]]],t:"La panza: la parte más grasa y jugosa del filet.",tip:"<b>A la plancha con la piel</b> o curada."},
+    {id:"cola",n:"Cola",a:"",cat:"horno",ps:[[[-1.55,1.62,0],[0.8,0.6,0.42]]],t:"La parte final, más fina y firme.",tip:"<b>Al horno</b> entera o en papillote."},
+    {id:"huevas",n:"Huevas",a:"",cat:"achura",in:1,g:"e",ps:[[[0.6,1.35,0],[0.3,0.1,0.14]]],t:"Las huevas de la hembra.",tip:"<b>Fritas</b> o curadas como caviar."},
+    {id:"higado_p",n:"Hígado",a:"",cat:"achura",in:1,g:"e",ps:[[[1.2,1.5,0],[0.16,0.1,0.14]]],t:"Rico en aceite.",tip:"En algunos pescados, <b>salteado</b> con ajo."}
+  ]}
+];
+
+/* ============ escena ============ */
+var vista = document.getElementById("vista"), panel = document.getElementById("panel"), rot = document.getElementById("rot");
+var escena = new THREE.Scene();
+var camara = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+var render = new THREE.WebGLRenderer({antialias:true, alpha:true});
+render.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+render.setClearColor(0xF7F1E3, 1);
+vista.appendChild(render.domElement);
+escena.add(new THREE.HemisphereLight(0xffffff, 0xd9cdb5, 0.85));
+var sol = new THREE.DirectionalLight(0xfff4e6, 0.75); sol.position.set(4, 8, 5); escena.add(sol);
+var rell = new THREE.DirectionalLight(0xffffff, 0.3); rell.position.set(-5, 3, -4); escena.add(rell);
+var piso = new THREE.Mesh(new THREE.CircleGeometry(4.2, 64), new THREE.MeshBasicMaterial({color:0xEFE7D5}));
+piso.rotation.x = -Math.PI/2; escena.add(piso);
+var grupo = new THREE.Group(); escena.add(grupo);
+
+var S = {a:0, cat:null, sel:null, dentro:false, separar:false, sep:0, cam:{r:9,t:1,f:1.1}, mira:new THREE.Vector3()};
+var mallas = [];   // {m, corte, base, dir}
+
+function geo(g){
+  if(g === "e") return new THREE.SphereGeometry(0.5, 24, 16);
+  if(g === "c") return new THREE.CylinderGeometry(0.5, 0.5, 1, 20);
+  if(g === "t") return new THREE.TorusGeometry(0.75, 0.25, 12, 28);
+  return new THREE.BoxGeometry(1, 1, 1);
+}
+var bordeMat = new THREE.LineBasicMaterial({color:0x1A1611, transparent:true, opacity:0.55});
+
+function armar(){
+  while(grupo.children.length) grupo.remove(grupo.children[0]);
+  mallas = [];
+  var an = A[S.a];
+  an.neutras.forEach(function(n){
+    var m = new THREE.Mesh(geo("b"), new THREE.MeshLambertMaterial({color:n[0] === "piel" ? an.piel : an.osc, transparent:true}));
+    m.position.set(n[1][0], n[1][1], n[1][2]); m.scale.set(n[2][0], n[2][1], n[2][2]);
+    m.userData.neutra = true; grupo.add(m);
+    mallas.push({m:m, corte:null, base:m.position.clone(), dir:dirSep(n[1], an)});
+  });
+  an.cortes.forEach(function(c){
+    c.ps.forEach(function(p){
+      var mat = new THREE.MeshLambertMaterial({color:CAT[c.cat].c, transparent:true});
+      var m = new THREE.Mesh(geo(c.g), mat);
+      m.position.set(p[0][0], p[0][1], p[0][2]); m.scale.set(p[1][0], p[1][1], p[1][2]);
+      if(p[2]) m.rotation.set(p[2][0], p[2][1], p[2][2]);
+      m.userData.corte = c;
+      if(!c.g){ var e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), bordeMat); m.add(e); }
+      grupo.add(m);
+      mallas.push({m:m, corte:c, base:m.position.clone(), dir:dirSep(p[0], an)});
+    });
+  });
+  S.mira.set(an.mira[0], an.mira[1], an.mira[2]);
+  S.cam = {r:an.cam.r, t:an.cam.t, f:an.cam.f};
+  pintar3d();
+}
+function dirSep(p, an){
+  var v = new THREE.Vector3(p[0] - an.mira[0], (p[1] - an.mira[1]) * 1.2, p[2] * 2.2);
+  if(v.length() < 0.01) v.set(0, 1, 0);
+  return v.normalize();
+}
+
+function pintar3d(){
+  mallas.forEach(function(o){
+    var c = o.corte, m = o.m;
+    var visible = true, op = 1, col = null;
+    if(c){
+      if(c.in && !S.dentro && S.sel !== c) visible = false;
+      if(S.cat && c.cat !== S.cat) op = 0.18;
+      if(S.sel) op = (S.sel === c) ? 1 : 0.16;
+      if(S.dentro && !c.in && S.sel !== c) op = Math.min(op, 0.1);
+      m.material.emissive = new THREE.Color(S.sel === c ? 0x3a1405 : 0x000000);
+    } else {
+      op = S.dentro ? 0.08 : (S.sel || S.cat ? 0.35 : 1);
+    }
+    m.visible = visible;
+    m.material.opacity = op;
+    m.material.depthWrite = op > 0.5;
+    m.renderOrder = op > 0.5 ? 0 : 1;
+    if(m.children[0]) m.children[0].visible = op > 0.5;
+    m.position.copy(o.base).addScaledVector(o.dir, S.sep * (c && c.in ? 0.25 : 0.7));
+  });
+}
+
+function camaraPos(){
+  var c = S.cam, asp = camara.aspect || 1, r = c.r * Math.pow(Math.max(1, 1.3 / asp), 0.85);
+  camara.position.set(S.mira.x + r * Math.sin(c.t) * Math.cos(c.f), S.mira.y + r * Math.cos(c.t), S.mira.z + r * Math.sin(c.t) * Math.sin(c.f));
+  camara.lookAt(S.mira);
+}
+function tam(){
+  var w = vista.clientWidth, h = vista.clientHeight;
+  render.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix();
+}
+var animSep = null;
+function loop(){
+  var objetivo = S.separar ? 1 : 0;
+  if(Math.abs(S.sep - objetivo) > 0.001){ S.sep += (objetivo - S.sep) * 0.15; pintar3d(); }
+  camaraPos(); render.render(escena, camara); requestAnimationFrame(loop);
+}
+
+/* ============ tocar y girar ============ */
+var P = new Map(), ini = null, movido = false, pinza = null;
+var lienzo = render.domElement;
+lienzo.addEventListener("pointerdown", function(e){
+  P.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(P.size === 1){ ini = {x:e.clientX, y:e.clientY, t:S.cam.t, f:S.cam.f, ts:Date.now()}; movido = false; }
+  else if(P.size === 2){ var v = Array.from(P.values()); pinza = {d:Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) || 1, r:S.cam.r}; movido = true; }
+});
+window.addEventListener("pointermove", function(e){
+  if(!P.has(e.pointerId)) return;
+  P.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(P.size === 1 && ini){
+    var dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+    if(Math.hypot(dx, dy) > 6) movido = true;
+    if(movido){ S.cam.f = ini.f + dx * 0.008; S.cam.t = Math.max(0.25, Math.min(1.55, ini.t - dy * 0.006)); }
+  } else if(P.size === 2 && pinza){
+    var v = Array.from(P.values()), d = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) || 1;
+    S.cam.r = Math.max(4, Math.min(16, pinza.r * pinza.d / d));
+  }
+});
+function soltar(e){
+  if(!P.has(e.pointerId)) return; P.delete(e.pointerId);
+  if(P.size === 0){ if(!movido && ini && Date.now() - ini.ts < 600) tocar(e.clientX, e.clientY); ini = null; pinza = null; }
+  else if(P.size === 1){ var v = Array.from(P.values())[0]; ini = {x:v.x, y:v.y, t:S.cam.t, f:S.cam.f, ts:0}; pinza = null; movido = true; }
+}
+window.addEventListener("pointerup", soltar); window.addEventListener("pointercancel", soltar);
+lienzo.addEventListener("wheel", function(e){ e.preventDefault(); S.cam.r = Math.max(4, Math.min(16, S.cam.r * Math.pow(1.0015, e.deltaY))); }, {passive:false});
+var ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+function tocar(x, y){
+  var r = lienzo.getBoundingClientRect();
+  pt.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(pt, camara);
+  var obj = mallas.filter(function(o){ return o.corte && o.m.visible && o.m.material.opacity > 0.15; }).map(function(o){ return o.m; });
+  var hit = ray.intersectObjects(obj, false)[0];
+  elegir(hit ? hit.object.userData.corte : null);
+}
+
+/* ============ panel ============ */
+function esc(s){ return String(s); }
+function elegir(c){
+  S.sel = (c && S.sel === c) ? null : c;
+  if(S.sel && S.sel.in && !S.dentro){ /* se muestra igual, aunque esté adentro */ }
+  rot.style.display = S.sel ? "block" : "none";
+  rot.textContent = S.sel ? S.sel.n : "";
+  pintar3d(); pintarPanel();
+  if(S.sel) panel.scrollTo({top:0, behavior:"smooth"});
+}
+function pintarAnimales(){
+  var box = document.getElementById("animales");
+  box.innerHTML = A.map(function(a, i){ return '<button type="button" data-a="' + i + '" aria-pressed="' + (i === S.a) + '">' + a.n + '</button>'; }).join("");
+}
+function pintarPanel(){
+  var an = A[S.a], h = "";
+  if(S.sel){
+    var c = S.sel;
+    h += '<div class="det"><div class="top"><h2>' + c.n + '</h2><button type="button" class="x" data-cerrar="1">Cerrar</button></div>' +
+      (c.a ? '<div class="alias">' + c.a + '</div>' : '<div style="height:8px"></div>') +
+      '<p>' + c.t + '</p><p class="tip">' + c.tip + '</p>' +
+      '<div class="tag"><i style="background:' + CAT[c.cat].c + '"></i>' + CAT[c.cat].n + (c.in ? ' · va por dentro' : '') + '</div></div>';
+  }
+  var usadas = {}; an.cortes.forEach(function(c){ usadas[c.cat] = 1; });
+  h += '<div class="cats"><button type="button" class="cat" data-cat="" aria-pressed="' + (!S.cat) + '">Todos</button>' +
+    Object.keys(CAT).filter(function(k){ return usadas[k]; }).map(function(k){
+      return '<button type="button" class="cat" data-cat="' + k + '" aria-pressed="' + (S.cat === k) + '"><i style="background:' + CAT[k].c + '"></i>' + CAT[k].n + '</button>';
+    }).join("") + '</div>';
+  var lista = an.cortes.filter(function(c){ return !S.cat || c.cat === S.cat; });
+  var cortes = lista.filter(function(c){ return c.cat !== "achura"; }), ach = lista.filter(function(c){ return c.cat === "achura"; });
+  var item = function(c){ return '<button type="button" class="pz' + (S.sel === c ? ' on' : '') + '" data-id="' + c.id + '"><i style="background:' + CAT[c.cat].c + '"></i>' + c.n + '</button>'; };
+  if(cortes.length) h += '<div class="lista">' + cortes.map(item).join("") + '</div>';
+  if(ach.length) h += '<div class="sec">Achuras · van por dentro</div><div class="lista">' + ach.map(item).join("") + '</div>';
+  h += '<p class="nota">' + an.nota + '</p>';
+  panel.innerHTML = h;
+}
+document.getElementById("animales").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-a]"); if(!b) return;
+  S.a = +b.dataset.a; S.sel = null; S.cat = null; rot.style.display = "none";
+  try{ localStorage.setItem("cortes-animal", S.a); }catch(er){}
+  pintarAnimales(); armar(); pintarPanel();
+});
+panel.addEventListener("click", function(e){
+  var t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.cerrar){ elegir(null); return; }
+  if(t.dataset.cat !== undefined){ S.cat = t.dataset.cat || null; S.sel = null; rot.style.display = "none"; pintar3d(); pintarPanel(); return; }
+  if(t.dataset.id){ var c = A[S.a].cortes.filter(function(x){ return x.id === t.dataset.id; })[0]; elegir(c); }
+});
+document.getElementById("bDentro").addEventListener("click", function(){ S.dentro = !S.dentro; this.setAttribute("aria-pressed", S.dentro); pintar3d(); });
+document.getElementById("bSeparar").addEventListener("click", function(){ S.separar = !S.separar; this.setAttribute("aria-pressed", S.separar); });
+document.getElementById("bCentrar").addEventListener("click", function(){ var an = A[S.a]; S.cam = {r:an.cam.r, t:an.cam.t, f:an.cam.f}; });
+
+try{ var g = +localStorage.getItem("cortes-animal"); if(g >= 0 && g < A.length) S.a = g; }catch(er){}
+new ResizeObserver(tam).observe(vista);
+tam(); pintarAnimales(); armar(); pintarPanel(); loop();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>
