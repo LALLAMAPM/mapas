@@ -135,25 +135,32 @@ function bbox(a,b){b=b||{x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(let i=0;i<a.length;i
 function ubox(a,b){return{x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)}}
 function dec(r){const o=[r[0],r[1]];let x=r[0],y=r[1];for(let i=2;i<r.length;i+=2){x+=r[i];y+=r[i+1];o.push(x,y)}return o}
 function pathOf(rings){const p=new Path2D();for(const a of rings){p.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)p.lineTo(a[i],a[i+1]);p.closePath()}return p}
-function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);const nw=Math.max(1,r.width),nh=Math.max(1,r.height);
-  cv.width=Math.round(nw*dpr);cv.height=Math.round(nh*dpr);
-  if(vb){const cy=vb.y+vb.h/2;const nhw=vb.w*nh/nw;vb={x:vb.x,y:cy-nhw/2,w:vb.w,h:nhw}}
-  W=nw;H=nh;draw()}
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);W=Math.max(1,r.width);H=Math.max(1,r.height);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(vb)vb.k=clampK(vb.k);draw()}
 function setVB(v){vb=v;sched()}
-function fit(b,pad,minW){const bw=(b.x1-b.x0)*(1+pad*2)||1,bh=(b.y1-b.y0)*(1+pad*2)||1;
-  let vw=bw,vh=bw*H/W;if(vh<bh){vh=bh;vw=bh*W/H}vw=Math.max(vw,minW||900);vh=vw*H/W;
-  return{x:(b.x0+b.x1)/2-vw/2,y:(b.y0+b.y1)/2-vh/2,w:vw,h:vh}}
+const D2R=Math.PI/180;
+function kMin(){return Math.min(W,H)*0.44}
+function clampK(k){return Math.min(R*W/60,Math.max(kMin(),k))}
+function fit(b,pad,minW){const ll=inv((b.x0+b.x1)/2,(b.y0+b.y1)/2);
+  const aw=Math.max((b.x1-b.x0)*(1+pad*2),minW||900)/R,ah=Math.max((b.y1-b.y0)*(1+pad*2),1)/R;
+  return{lam:ll[0],phi:ll[1],k:clampK(Math.min(W/aw,H/ah))}}
 let anim=0;
-function go(t){if(!vb)return;cancelAnimationFrame(anim);const f=Object.assign({},vb),t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:450;
-  const step=n=>{const k=D?Math.min(1,(n-t0)/D):1,e=1-Math.pow(1-k,3);
-    vb={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,w:f.w+(t.w-f.w)*e,h:f.h+(t.h-f.h)*e};draw();if(k<1)anim=requestAnimationFrame(step)};
+function go(t){if(!vb)return;cancelAnimationFrame(anim);const f=Object.assign({},vb),t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
+  let dl=t.lam-f.lam;while(dl>Math.PI)dl-=2*Math.PI;while(dl<-Math.PI)dl+=2*Math.PI;
+  const step=n=>{const k=D?Math.min(1,(n-t0)/D):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    vb={lam:f.lam+dl*e,phi:f.phi+(t.phi-f.phi)*e,k:Math.exp(Math.log(f.k)+(Math.log(t.k)-Math.log(f.k))*e)};draw();if(k<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step)}
-function clampW(w){return Math.min((full.x1-full.x0)*1.6,Math.max(60,w))}
-function zoomAt(f,cx,cy){const nw=clampW(vb.w*f),k=nw/vb.w;setVB({x:cx-(cx-vb.x)*k,y:cy-(cy-vb.y)*k,w:nw,h:vb.h*k})}
-function toW(px,py){const r=cv.getBoundingClientRect();const s=vb.w/W;return{x:vb.x+(px-r.left)*s,y:vb.y+(py-r.top)*s,sx:px-r.left,sy:py-r.top}}
+function zoomAt(f,x,y,centrar){if(!vb)return;const v={lam:vb.lam,phi:vb.phi,k:clampK(vb.k/f)};
+  if(centrar&&isFinite(x)&&Math.abs(x)<1e8){const ll=inv(x,y);v.lam=ll[0];v.phi=ll[1];go(v);return}setVB(v)}
+/* pantalla -> lon/lat -> coordenadas del mapa (Equal Earth), para que todo lo demás siga igual */
+function toLL(px,py){const r=cv.getBoundingClientRect();const x=(px-r.left-W/2)/vb.k,y=-(py-r.top-H/2)/vb.k;const rho=Math.hypot(x,y);
+  if(rho>1)return null;if(rho<1e-12)return[vb.lam,vb.phi];const c=Math.asin(rho),sc=Math.sin(c),cc=Math.cos(c),s0=Math.sin(vb.phi),c0=Math.cos(vb.phi);
+  return[vb.lam+Math.atan2(x*sc,rho*cc*c0-y*sc*s0),Math.asin(Math.max(-1,Math.min(1,cc*s0+y*sc*c0/rho)))]}
+function toW(px,py){const r=cv.getBoundingClientRect();const ll=toLL(px,py);let x=1e9,y=1e9;if(ll){const q=proj(ll[0]/D2R,ll[1]/D2R);x=q[0];y=q[1]}
+  return{x:x,y:y,sx:px-r.left,sy:py-r.top}}
 let raf=0;function sched(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
 function toMap(){if(innerWidth<900)window.scrollTo({top:0,behavior:'smooth'})}
-const fitAll=()=>fit(full,0.02,900);
+const fitAll=()=>({lam:vb?vb.lam:-60*D2R,phi:vb?Math.max(-0.6,Math.min(0.6,vb.phi)):-20*D2R,k:kMin()});
 const contOf=b=>b.cont;
 const isTiny=(b,s)=>b.tiny<450&&b.tiny/s<=8;
 function countryBox(b){/* main polygon box for far-flung countries */return b.mbb}
@@ -162,75 +169,83 @@ function countryBox(b){/* main polygon box for far-flung countries */return b.mb
 const R=10000,A1=1.340264,A2=-0.081106,A3=0.000893,A4=0.003796,MM=Math.sqrt(3)/2;
 function proj(lon,lat){const l=lon*Math.PI/180,p=lat*Math.PI/180;const t=Math.asin(MM*Math.sin(p)),t2=t*t,t6=t2*t2*t2;
   const x=l*Math.cos(t)/(MM*(A1+3*A2*t2+t6*(7*A3+9*A4*t2))),y=t*(A1+A2*t2+t6*(A3+A4*t2));return[x*R,-y*R]}
-function buildGrid(){sphere=new Path2D();let first=true;for(let lat=-90;lat<=90;lat+=2){const [x,y]=proj(180,lat);if(first){sphere.moveTo(x,y);first=false}else sphere.lineTo(x,y)}
-  for(let lat=90;lat>=-90;lat-=2){const [x,y]=proj(-180,lat);sphere.lineTo(x,y)}sphere.closePath();
-  grat=new Path2D();for(let lon=-150;lon<=150;lon+=30){for(let lat=-90;lat<=90;lat+=3){const [x,y]=proj(lon,lat);if(lat===-90)grat.moveTo(x,y);else grat.lineTo(x,y)}}
-  for(let lat=-60;lat<=60;lat+=30){for(let lon=-180;lon<=180;lon+=3){const [x,y]=proj(lon,lat);if(lon===-180)grat.moveTo(x,y);else grat.lineTo(x,y)}}}
-
+function inv(X,Y){const x=X/R,y=-Y/R;let t=y/A1;
+  for(let i=0;i<14;i++){const t2=t*t,t6=t2*t2*t2;const d=(t*(A1+A2*t2+t6*(A3+A4*t2))-y)/(A1+3*A2*t2+t6*(7*A3+9*A4*t2));t-=d;if(Math.abs(d)<1e-12)break}
+  const t2=t*t,t6=t2*t2*t2;return[MM*x*(A1+3*A2*t2+t6*(7*A3+9*A4*t2))/Math.cos(t),Math.asin(Math.max(-1,Math.min(1,Math.sin(t)/MM)))]}
+function llOf(pt){if(!pt._ll)pt._ll=inv(pt[0],pt[1]);return pt._ll}
+function ringsLL(rings){return rings.map(a=>{const o=new Float64Array(a.length);for(let i=0;i<a.length;i+=2){const q=inv(a[i],a[i+1]);o[i]=q[0];o[i+1]=q[1]}return o})}
+function angRad(o,c){let m=0;const s1=Math.sin(c[1]),c1=Math.cos(c[1]);for(const a of o)for(let i=0;i<a.length;i+=2){const d=Math.acos(Math.max(-1,Math.min(1,s1*Math.sin(a[i+1])+c1*Math.cos(a[i+1])*Math.cos(a[i]-c[0]))));if(d>m)m=d}return m}
+function buildGrid(){}
 /* ---------- draw ---------- */
 function fillOf(b,s){
   if(tab==='c'){const i=CONT.indexOf(b.cont);return selC===b.cont?C.sel:TONES[i%TONES.length]}
   if(quiz&&quiz.t===b.i)return C.sel;
   return b.i===sel?C.sel:TONES[b.tone]}
 function draw(){
-  if(!vb||!full)return;const s=vb.w/W;
+  if(!vb||!full)return;const k=vb.k,s=R/k,cx=W/2,cy=H/2,s0=Math.sin(vb.phi),c0=Math.cos(vb.phi),l0=vb.lam;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
-  const k=dpr/s;ctx.setTransform(k,0,0,k,-vb.x*k,-vb.y*k);ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.fillStyle=C.sea;ctx.fill(sphere);ctx.strokeStyle='rgba(94,86,72,0.18)';ctx.lineWidth=1*s;ctx.stroke(grat);ctx.strokeStyle='rgba(26,26,26,0.5)';ctx.lineWidth=1.5*s;ctx.stroke(sphere);
-  const vis=o=>!(o.bb.x1<vb.x||o.bb.x0>vb.x+vb.w||o.bb.y1<vb.y||o.bb.y0>vb.y+vb.h);
-  for(const t of T){if(!vis(t))continue;ctx.fillStyle=C.terr;ctx.fill(t.path)}
-  for(const b of B){if(!vis(b))continue;ctx.fillStyle=fillOf(b,s);ctx.fill(b.path)}
-  // borders: orange band + ink line (same as the barrios map)
-  const band=s<4?7:s<12?5:3.5,ln=s<4?1.8:s<12?1.3:0.9;
-  ctx.strokeStyle='rgba(232,115,26,0.36)';ctx.lineWidth=band*s;for(const b of B)if(vis(b))ctx.stroke(b.path);
-  ctx.strokeStyle='rgba(26,26,26,0.45)';ctx.lineWidth=0.8*s;for(const t of T)if(vis(t))ctx.stroke(t.path);
-  ctx.strokeStyle=C.ink;ctx.lineWidth=ln*s;for(const b of B)if(vis(b))ctx.stroke(b.path);
-  if(tab==='c'){ctx.lineWidth=(ln+1.2)*s;for(const b of B)if(vis(b)&&b.cont===selC)ctx.stroke(b.path)}
+  // proyección ortográfica: lo que queda atrás se pega al borde del globo
+  const pr=(lam,phi)=>{const cp=Math.cos(phi),dl=lam-l0,cd=Math.cos(dl);let x=cp*Math.sin(dl),y=c0*Math.sin(phi)-s0*cp*cd;const z=s0*Math.sin(phi)+c0*cp*cd;
+    if(z<0){const n=Math.hypot(x,y)||1;x/=n;y/=n}return[cx+k*x,cy-k*y,z]};
+  const pathLL=o=>{const p=new Path2D();for(const a of o){let q=pr(a[0],a[1]);p.moveTo(q[0],q[1]);for(let i=2;i<a.length;i+=2){q=pr(a[i],a[i+1]);p.lineTo(q[0],q[1])}p.closePath()}return p};
+  const visO=o=>{const c=o.ctr;const d=Math.acos(Math.max(-1,Math.min(1,s0*Math.sin(c[1])+c0*Math.cos(c[1])*Math.cos(c[0]-l0))));return d<Math.PI/2+o.rad};
+  // mar y sombra del globo
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.shadowColor='rgba(26,26,26,0.18)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;
+  const g=ctx.createRadialGradient(cx-k*0.35,cy-k*0.4,k*0.1,cx,cy,k);g.addColorStop(0,'#FFFBF1');g.addColorStop(1,'#EADFC6');ctx.fillStyle=g;ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.clip();ctx.lineJoin='round';ctx.lineCap='round';
+  // paralelos y meridianos
+  ctx.strokeStyle='rgba(94,86,72,0.16)';ctx.lineWidth=1;ctx.beginPath();
+  const line=pts=>{let on=false;for(const [la,ph] of pts){const q=pr(la,ph);if(q[2]<0){on=false;continue}if(!on){ctx.moveTo(q[0],q[1]);on=true}else ctx.lineTo(q[0],q[1])}};
+  for(let lon=-180;lon<180;lon+=30){const pts=[];for(let lat=-90;lat<=90;lat+=3)pts.push([lon*D2R,lat*D2R]);line(pts)}
+  for(let lat=-60;lat<=60;lat+=30){const pts=[];for(let lon=-180;lon<=180;lon+=3)pts.push([lon*D2R,lat*D2R]);line(pts)}ctx.stroke();
+  const vT=T.filter(visO),vB=B.filter(visO);
+  for(const t of vT){t.sp=pathLL(t.ll);ctx.fillStyle=C.terr;ctx.fill(t.sp)}
+  for(const b of vB){b.sp=pathLL(b.ll);ctx.fillStyle=fillOf(b,s);ctx.fill(b.sp)}
+  const band=s<4?7:s<12?5:3.5,ln=s<4?1.8:s<12?1.3:0.9,zk=Math.min(1,k/(kMin()*2.2));
+  ctx.strokeStyle='rgba(232,115,26,0.36)';ctx.lineWidth=band*zk;for(const b of vB)ctx.stroke(b.sp);
+  ctx.strokeStyle='rgba(26,26,26,0.45)';ctx.lineWidth=0.8;for(const t of vT)ctx.stroke(t.sp);
+  ctx.strokeStyle=C.ink;ctx.lineWidth=Math.max(0.6,ln*zk);for(const b of vB)ctx.stroke(b.sp);
+  if(tab==='c'){ctx.lineWidth=ln+1.2;for(const b of vB)if(b.cont===selC)ctx.stroke(b.sp)}
   const hl=tab==='p'?(quiz?quiz.t:-1):sel;
-  if(hl>=0&&tab!=='c'){ctx.strokeStyle=C.ink;ctx.lineWidth=3*s;ctx.stroke(B[hl].path)}
-  // ---- screen space
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const X=x=>(x-vb.x)/s,Y=y=>(y-vb.y)/s;
+  if(hl>=0&&tab!=='c'&&B[hl].sp&&vB.includes(B[hl])){ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.stroke(B[hl].sp)}
+  ctx.restore();
+  ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.strokeStyle='rgba(26,26,26,0.5)';ctx.lineWidth=1.5;ctx.stroke();
+  // ---- textos y marcas (solo del lado visible)
+  const SP=pt=>{const ll=llOf(pt);const q=pr(ll[0],ll[1]);return q[2]>0.05?q:null};
   const boxes=[];const hit=r=>{for(const o of boxes)if(r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])return true;return false};
   const hide=quiz&&!quiz.done;
-  // tiny countries: ring so they can be seen and tapped
-  for(const b of B){if(!isTiny(b,s))continue;const x=X(b.c[0]),y=Y(b.c[1]);if(x<-10||y<-10||x>W+10||y>H+10)continue;
+  for(const b of vB){if(!isTiny(b,s))continue;const q=SP(b.c);if(!q)continue;const x=q[0],y=q[1];
     const on=b.i===hl||(tab==='c'&&b.cont===selC);ctx.beginPath();ctx.arc(x,y,on?7:4.5,0,Math.PI*2);ctx.fillStyle=on?C.or:'rgba(232,115,26,0.45)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C.ink;ctx.stroke()}
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-  // capitals (dots always when zoomed, names with room)
-  const capShow=s<9||hl>=0;
   const caps=[];
   if(!(hide&&quizMode!=='pais')){
-    for(const b of B){const show=s<9||b.i===hl;if(!show)continue;const x=X(b.c[0]),y=Y(b.c[1]);if(x<-60||y<-20||x>W+60||y>H+20)continue;caps.push([b,x,y])}
+    for(const b of vB){const show=s<9||b.i===hl;if(!show)continue;const q=SP(b.c);if(!q)continue;caps.push([b,q[0],q[1]])}
   }
-  // country labels
   if(!hide){
     const fsz=s>20?11:s>8?13:15;ctx.font='800 '+fsz+'px Figtree, system-ui, sans-serif';const lh=fsz+2;
-    const order=B.slice().sort((a,b)=>(b.i===hl)-(a.i===hl)||b.pa-a.pa);
-    for(const b of order){const x0=X(b.l[0]),y0=Y(b.l[1]);if(x0<-150||x0>W+150||y0<-40||y0>H+40)continue;
-      const bw=(b.mbb.x1-b.mbb.x0)/s;let lines=[b.name];const one=ctx.measureText(b.name).width;
-      if(b.name.includes(' ')&&one>bw*0.9){const w=b.name.split(' ');let best=null;for(let k=1;k<w.length;k++){const a=w.slice(0,k).join(' '),c=w.slice(k).join(' ');const m=Math.max(ctx.measureText(a).width,ctx.measureText(c).width);if(!best||m<best[0])best=[m,[a,c]]}lines=best[1]}
+    const order=vB.slice().sort((a,b)=>(b.i===hl)-(a.i===hl)||b.pa-a.pa);
+    for(const b of order){const q=SP(b.l);if(!q)continue;const x0=q[0],y0=q[1];
+      const bw=(b.mbb.x1-b.mbb.x0)/s*Math.max(0.15,q[2]);let lines=[b.name];const one=ctx.measureText(b.name).width;
+      if(b.name.includes(' ')&&one>bw*0.9){const w=b.name.split(' ');let best=null;for(let k2=1;k2<w.length;k2++){const a=w.slice(0,k2).join(' '),c=w.slice(k2).join(' ');const m=Math.max(ctx.measureText(a).width,ctx.measureText(c).width);if(!best||m<best[0])best=[m,[a,c]]}lines=best[1]}
       const tw0=Math.max(...lines.map(t=>ctx.measureText(t).width)),th=lines.length*lh;
       if(b.i!==hl&&tw0>bw*2.6&&!isTiny(b,s))continue;
       let placed=null;
       for(const [dx,dy] of [[0,0],[0,-th*0.7],[0,th*0.7],[-tw0*0.4,0],[tw0*0.4,0]]){const x=x0+dx,y=y0+dy;const r=[x-tw0/2-2,y-th/2-1,x+tw0/2+2,y+th/2+1];if(b.i===hl||!hit(r)){placed=[x,y,r];break}}
       if(!placed)continue;boxes.push(placed[2]);
       lines.forEach((t,li)=>{const yy=placed[1]-th/2+lh/2+li*lh;ctx.lineWidth=3.5;ctx.strokeStyle=C.halo;ctx.strokeText(t,placed[0],yy);ctx.fillStyle=C.ink;ctx.fillText(t,placed[0],yy)})}
-    // territory names when zoomed
-    if(s<14){ctx.font='italic 600 12px Figtree, system-ui, sans-serif';for(const t of T){const x=X(t.l[0]),y=Y(t.l[1]);if(x<-80||x>W+80||y<-20||y>H+20)continue;if(t.pa/(s*s)<600&&s>3)continue;const w=ctx.measureText(t.name).width;const r=[x-w/2-2,y-8,x+w/2+2,y+8];if(hit(r))continue;boxes.push(r);ctx.lineWidth=3.5;ctx.strokeStyle=C.halo;ctx.strokeText(t.name,x,y);ctx.fillStyle=C.mute||'#5E5648';ctx.fillText(t.name,x,y)}}
+    if(s<14){ctx.font='italic 600 12px Figtree, system-ui, sans-serif';for(const t of vT){const q=SP(t.l);if(!q)continue;const x=q[0],y=q[1];if(t.pa/(s*s)<600&&s>3)continue;const w=ctx.measureText(t.name).width;const r=[x-w/2-2,y-8,x+w/2+2,y+8];if(hit(r))continue;boxes.push(r);ctx.lineWidth=3.5;ctx.strokeStyle=C.halo;ctx.strokeText(t.name,x,y);ctx.fillStyle=C.mute||'#5E5648';ctx.fillText(t.name,x,y)}}
   }
-  // capital dots + names
   ctx.textAlign='left';ctx.font='italic 700 12px Figtree, system-ui, sans-serif';
   for(const [b,x,y] of caps){const name=b.cap===b.name?'':b.cap;const w=ctx.measureText(name).width;const r=[x+6,y-8,x+10+w,y+8];
     ctx.beginPath();ctx.rect(x-3.5,y-3.5,7,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle=C.ink;ctx.stroke();
     if(!name||(b.i!==hl&&hit(r)))continue;boxes.push(r);ctx.lineWidth=3.5;ctx.strokeStyle=C.halo;ctx.strokeText(name,x+8,y);ctx.fillStyle='#A84E0C';ctx.fillText(name,x+8,y)}
   ctx.textAlign='center';
-  if(pin){const x=X(pin.x),y=Y(pin.y);ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fillStyle=C.or;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.ink;ctx.stroke()}
+  if(pin){const q=SP(pin.pt||(pin.pt=[pin.x,pin.y]));if(q){ctx.beginPath();ctx.arc(q[0],q[1],7,0,Math.PI*2);ctx.fillStyle=C.or;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.ink;ctx.stroke()}}
 }
 
 /* ---------- hit tests ---------- */
 function inPoly(a,x,y){let c=false;for(let i=0,j=a.length-2;i<a.length;j=i,i+=2){const xi=a[i],yi=a[i+1],xj=a[j],yj=a[j+1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
-function countryAt(x,y,tolPx){const s=vb.w/W;
+function countryAt(x,y,tolPx){if(Math.abs(x)>1e8)return -1;const s=R/vb.k;
   for(const b of B){if(isTiny(b,s)&&Math.hypot(b.c[0]-x,b.c[1]-y)<(tolPx||12)*s)return b.i}
   for(const b of B){if(x<b.bb.x0||x>b.bb.x1||y<b.bb.y0||y>b.bb.y1)continue;for(const r of b.rings)if(inPoly(r,x,y))return b.i}return -1}
 function terrAt(x,y){for(const t of T){if(x<t.bb.x0||x>t.bb.x1||y<t.bb.y0||y>t.bb.y1)continue;for(const r of t.rings)if(inPoly(r,x,y))return t}return null}
@@ -315,31 +330,29 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(qt);renderInde
 const P=new Map();let start=null,moved=false,pinch=null;
 cv.addEventListener('pointerdown',e=>{if(!vb)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(P.size===1){start={x:e.clientX,y:e.clientY,vb:Object.assign({},vb),t:Date.now()};moved=false}
-  else if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,vb:Object.assign({},vb),c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};moved=true}
+  else if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,vb:Object.assign({},vb)};moved=true}
   cancelAnimationFrame(anim);tip.style.display='none'});
 window.addEventListener('pointermove',e=>{
   if(!P.has(e.pointerId)){hover(e);return}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(P.size===1&&start){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>7)moved=true;
-    if(moved){cv.classList.add('drag');const s=start.vb.w/W;setVB({x:start.vb.x-dx*s,y:start.vb.y-dy*s,w:start.vb.w,h:start.vb.h})}}
-  else if(P.size===2&&pinch){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;const c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    const r=cv.getBoundingClientRect();const nw=clampW(pinch.vb.w*pinch.d/d),k=nw/pinch.vb.w;const s0=pinch.vb.w/W,s1=nw/W;
-    const ax=pinch.vb.x+(pinch.c.x-r.left)*s0,ay=pinch.vb.y+(pinch.c.y-r.top)*s0;
-    setVB({x:ax-(c.x-r.left)*s1,y:ay-(c.y-r.top)*s1,w:nw,h:pinch.vb.h*k})}});
+    if(moved){cv.classList.add('drag');const k=start.vb.k;setVB({lam:start.vb.lam-dx/k,phi:Math.max(-1.45,Math.min(1.45,start.vb.phi+dy/k)),k:k})}}
+  else if(P.size===2&&pinch){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;
+    setVB({lam:vb.lam,phi:vb.phi,k:clampK(pinch.vb.k*d/pinch.d)})}});
 function up(e){if(!P.has(e.pointerId))return;P.delete(e.pointerId);
   if(P.size===0){cv.classList.remove('drag');if(!moved&&start&&Date.now()-start.t<700)tap(e.clientX,e.clientY);start=null;pinch=null}
   else if(P.size===1){const [a]=[...P.values()];start={x:a.x,y:a.y,vb:Object.assign({},vb),t:0};pinch=null;moved=true}}
 window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 let lastTap=0;
 function tap(cx,cy){const now=Date.now();const p=toW(cx,cy);
-  if(now-lastTap<300){lastTap=0;zoomAt(0.5,p.x,p.y);return}lastTap=now;
+  if(now-lastTap<300){lastTap=0;zoomAt(0.5,p.x,p.y,true);return}lastTap=now;
   if(tab==='p')return;
   const i=countryAt(p.x,p.y);
   if(tab==='c'){if(i>=0)pickCont(B[i].cont,true);return}
   if(i>=0){if(i!==sel)select(i,true);return}
   const t=terrAt(p.x,p.y);if(t){pin=null;chip('<b>'+esc(t.name)+'</b>'+(t.note?' <span>· '+esc(t.note)+'</span>':''));sched();return}
   chip(null)}
-cv.addEventListener('wheel',e=>{if(!vb)return;e.preventDefault();const p=toW(e.clientX,e.clientY);zoomAt(Math.pow(1.0018,e.deltaY),p.x,p.y)},{passive:false});
+cv.addEventListener('wheel',e=>{if(!vb)return;e.preventDefault();const p=toW(e.clientX,e.clientY);zoomAt(Math.pow(1.0018,e.deltaY))},{passive:false});
 function hover(e){if(!vb||e.pointerType==='touch'||e.target!==cv){tip.style.display='none';return}
   if(tab==='p'&&quiz&&!quiz.done){tip.style.display='none';return}
   const p=toW(e.clientX,e.clientY);let txt='';const i=countryAt(p.x,p.y,10);
@@ -347,7 +360,7 @@ function hover(e){if(!vb||e.pointerType==='touch'||e.target!==cv){tip.style.disp
   if(!txt){tip.style.display='none';return}
   tip.textContent=txt;tip.style.display='block';tip.style.left=Math.min(W-tip.offsetWidth-6,p.sx+14)+'px';tip.style.top=Math.max(4,p.sy-34)+'px'}
 cv.addEventListener('pointerleave',()=>{tip.style.display='none'});
-const zc=f=>{if(!vb)return;zoomAt(f,vb.x+vb.w/2,vb.y+vb.h/2)};
+const zc=f=>{if(!vb)return;go({lam:vb.lam,phi:vb.phi,k:clampK(vb.k/f)})};
 $('zin').addEventListener('click',()=>zc(0.5));$('zout').addEventListener('click',()=>zc(2));
 $('zall').addEventListener('click',()=>{if(!full)return;if(tab==='b'&&sel>=0){const b=B[sel];go(fit(b.mbb,0.25,900))}else go(fitAll())});
 const ro=new ResizeObserver(resize);ro.observe(cv);
@@ -363,7 +376,8 @@ fetch('mundo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}
   B.slice().sort((a,b)=>adj[b.i].size-adj[a.i].size).forEach(b=>{const used=new Set([...adj[b.i]].map(j=>B[j].tone));let t=rnd(TONES.length)*0;while(used.has(t))t++;b.tone=t%TONES.length});
   buildGrid();
   full={x0:-27300,y0:-13300,x1:27300,y1:13300};
-  const r=cv.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);vb=fitAll();resize();renderIndex();
+  for(const o of B.concat(T)){o.ll=ringsLL(o.rings);const bb=o.mbb||o.bb;o.ctr=inv((bb.x0+bb.x1)/2,(bb.y0+bb.y1)/2);o.rad=angRad(o.ll,o.ctr)}
+  const r=cv.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);vb={lam:-60*D2R,phi:-22*D2R,k:1};vb.k=kMin();resize();renderIndex();
 }).catch(()=>{panel.innerHTML='<p class="err">No se pudo cargar el mapa. Recargá la página.</p>'});
 }
 </script>

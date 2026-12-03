@@ -1,0 +1,700 @@
+<!doctype html><html><head><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Empresas"><meta name="theme-color" content="#F7F1E3"><meta name="color-scheme" content="light"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>EMPRESAS CONTROL MUNDO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one rubro at a time. Tabs choose the rubro; a responsive grid of company cards, each with its name on top and its
+   brands hanging below as chips joined by thin lines (the "who owns what" poster idea, made readable without zoom).
+   A drawer explains any brand in one sentence. */
+:root{
+  color-scheme:light;
+  --bg:#F7F1E3; --card:#FFFBF2; --ink:#1A1611; --soft:#5B5244; --muted:#8B8171; --line:#E0D6C0; --wire:#E0D6C0;
+  --accent:#C2410C; --celeste:#C2410C; --gold:#C2410C; --coral:#8F300A; --hl:#C2410C;
+  --s-alimentos:#C2410C; --s-agro:#C2410C; --s-comercio:#C2410C; --s-salud:#C2410C; --s-higiene:#C2410C; --s-lujo:#C2410C;
+  --s-entretenimiento:#C2410C; --s-tecnologia:#C2410C; --s-deporte:#C2410C; --s-transporte:#C2410C; --s-finanzas:#C2410C;
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);margin:0;font-size:15px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+
+header.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:10}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px 10px}
+.brand{margin-right:auto;min-width:0}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.035em;margin:0;line-height:1}
+.lead{margin:6px 0 0;color:var(--muted);font-size:14px}
+.search{position:relative;flex:0 1 320px;min-width:0}
+.search input{font:inherit;font-size:15px;width:100%;box-sizing:border-box;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--muted);background:var(--card)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2}
+.results{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:min(360px,calc(100vw - 40px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(26,22,17,.18);overflow:hidden;z-index:40}
+.res{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:10px 14px;border:0;background:none;cursor:pointer}
+.res:hover,.res.on{background:var(--bg)}
+.res .nm{font-weight:600}
+.res .ow{color:var(--muted);font-size:13px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.empty{padding:12px 14px;color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;color:var(--soft)}
+.tab:hover{border-color:var(--muted)}
+.tab .dot{width:9px;height:9px;border-radius:50%}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+
+.intro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-block:28px 18px}
+.intro h2{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.035em;line-height:1.05;margin:0;text-wrap:balance;max-width:24ch}
+.intro h2 em{font-style:normal}
+.intro p{margin:8px 0 0;color:var(--soft);max-width:60ch;line-height:1.5}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;border:1px solid var(--line);background:var(--card);padding:8px 14px 8px 10px;border-radius:999px;white-space:nowrap}
+.switch .sw{width:30px;height:18px;border-radius:999px;background:var(--wire);position:relative;transition:background .2s;flex:0 0 auto}
+.switch .sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#FFFBF2;box-shadow:0 1px 2px rgba(26,22,17,.3);transition:transform .2s}
+.switch[aria-pressed="true"] .sw{background:var(--celeste)}
+@media (max-width:360px){.switch{white-space:normal;text-align:left;max-width:100%}}
+.switch[aria-pressed="true"] .sw::after{transform:translateX(12px)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px;align-items:start;padding-bottom:60px}
+.co{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px 18px;position:relative;min-width:0;scroll-margin-top:170px}
+.co.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--hl)}100%{box-shadow:0 0 0 4px transparent}}
+.co-head{display:block;width:100%;text-align:center;border:0;background:none;cursor:pointer;padding:0;position:relative;z-index:1}
+.co-name{display:inline-block;font-family:var(--f-display);font-weight:800;letter-spacing:-.03em;line-height:1.05;padding:10px 18px;border-radius:999px;border:2.5px solid currentColor;background:var(--card)}
+.co-head:hover .co-name{box-shadow:0 4px 14px rgba(26,22,17,.12)}
+.co-meta{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+.co-meta b{color:var(--soft);font-weight:600}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires path{fill:none;stroke:var(--wire);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.wires circle{fill:var(--wire)}
+.wires .hot{stroke-width:3;transition:opacity .15s}
+.wires .hotdot{transition:opacity .15s}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:24px 10px;margin-top:40px;padding-left:22px;position:relative;z-index:1}
+.chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:38px;padding:6px 12px;border-radius:12px;border:1.5px solid transparent;cursor:pointer;text-align:center;line-height:1.15;max-width:100%}
+.chip .n{font-family:var(--f-display);font-weight:700;font-size:15px;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:6px}
+.chip .v{font-size:11.5px;opacity:.75}
+.chip:hover{border-color:currentColor}
+.chip.on{box-shadow:0 0 0 3px var(--hl);border-color:currentColor}
+.chip.more{background:var(--bg);color:var(--soft);border:1.5px dashed var(--wire)}
+.chip.more .n{font-family:var(--f-body);font-weight:600;font-size:14px}
+.flag{display:inline-block;width:14px;height:10px;border-radius:2px;background:linear-gradient(#74ACDF 0 33%,#fff 33% 67%,#74ACDF 67%);box-shadow:0 0 0 1px rgba(26,22,17,.18);flex:0 0 auto}
+.ties{margin:16px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)}
+.ties li{display:flex;gap:8px;align-items:baseline}
+.ties .k{width:8px;height:8px;border-radius:50%;flex:0 0 auto;transform:translateY(-1px)}
+.lk{background:none;border:0;padding:0;cursor:pointer;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--wire);text-underline-offset:3px}
+.lk:hover{text-decoration-color:var(--ink)}
+.also{margin:16px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.also>span{margin-right:2px}
+.alsob{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
+.alsob:hover{border-color:var(--muted)}
+.alsob .cnt,.pill .cnt{color:var(--muted)}
+.also+.ties{border-top:0;padding-top:4px;margin-top:8px}
+.noar{font-size:13px;color:var(--muted);text-align:center;margin-top:22px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(26,22,17,.28);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--card);border-left:1px solid var(--line);z-index:21;overflow:auto;box-shadow:-20px 0 50px rgba(26,22,17,.18);padding:22px 24px calc(30px + env(safe-area-inset-bottom,0px));box-sizing:border-box;padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kick{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.close{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:16px;color:var(--muted)}
+.close:hover{color:var(--ink);border-color:var(--muted)}
+.drawer h3{font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:-.035em;line-height:1.02;margin:10px 0 12px;text-wrap:balance}
+.drawer h4{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin:26px 0 10px}
+.drawer p{line-height:1.6;color:var(--soft);margin:0 0 10px}
+.say{font-size:18px;line-height:1.55;color:var(--ink)}
+.say b{font-weight:700}
+.chainv{display:flex;flex-direction:column;gap:0;margin:14px 0 4px}
+.step{display:flex;align-items:center;gap:12px}
+.step .dotc{width:12px;height:12px;border-radius:50%;border:2.5px solid currentColor;background:var(--card);flex:0 0 auto}
+.step button{background:none;border:0;padding:6px 0;cursor:pointer;text-align:left;font-weight:600;font-size:16px}
+.step button:hover{text-decoration:underline}
+.step small{color:var(--muted);font-size:12.5px;margin-left:4px;font-weight:400}
+.stem{width:2px;height:14px;margin-left:5px;background:var(--wire)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.fact{background:var(--bg);border-radius:12px;padding:12px 14px}
+.fact b{display:block;font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+.fact span{font-size:12.5px;color:var(--muted)}
+.fact.wide{grid-column:1/-1}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.pill:hover{border-color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;padding:5px 12px;border-radius:999px;background:#FBE4D2;font-weight:500}
+.go{margin-top:22px;width:100%;padding:12px;border-radius:12px;border:0;background:var(--ink);color:var(--card);font-weight:600;cursor:pointer;font-size:15px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+footer{color:var(--muted);font-size:13px;line-height:1.55;padding-block:0 40px;max-width:80ch}
+
+@media (max-width:720px){
+  .wrap{padding-inline:16px}
+  .bar{padding-block:12px 10px}
+  .lead{display:none}
+  .search{flex:1 1 100%}
+  .intro{padding-block:20px 14px}
+  .co{scroll-margin-top:190px}
+  .drawer{top:auto;left:0;width:100%;max-height:78vh;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        <h1>Quién es dueño de quién</h1>
+        <p class="lead">Elegí un rubro y mirá qué empresa está detrás de cada marca.</p>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" placeholder="Buscá una marca: Quilmes, Oreo, Ozempic…" autocomplete="off" aria-label="Buscar una marca">
+        <div class="results" id="results" hidden></div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Rubros"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <h2 id="headline"></h2>
+      <p id="sub"></p>
+    </div>
+    <button class="switch" id="bAr" type="button" aria-pressed="false"><span class="sw"></span><span class="flag"></span>Solo marcas que hay en Argentina</button>
+  </section>
+  <div class="grid" id="grid"></div>
+  <footer id="foot"></footer>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
+
+<script>
+/* ---------- Datos (revisados al 30/09/2026). Un asterisco al final del nombre = marca que se consigue en Argentina. ---------- */
+const SECTORS = [
+  ["alimentos","Alimentos y bebidas"],["agro","Agro y granos"],["comercio","Comercio y e-commerce"],["salud","Salud y farmacia"],
+  ["higiene","Higiene y belleza"],["lujo","Moda y lujo"],["entretenimiento","Entretenimiento y medios"],["tecnologia","Tecnología"],
+  ["deporte","Deporte"],["transporte","Autos y transporte"],["finanzas","Fondos y holdings"]
+];
+const SNAME = Object.fromEntries(SECTORS);
+
+const GROUPS = [
+ // Alimentos y bebidas
+ {id:"nestle",n:"Nestlé",s:"alimentos",c:"Suiza",l:1,note:"La empresa de alimentos más grande del mundo. Además es dueña de alrededor del 20% de L'Oréal.",k:[
+   "Nescafé*","Nespresso*","Nesquik*","KitKat (fuera de EE.UU.)*","La Lechera*","Maggi*","Milo","Gerber","Nature's Bounty","Garden of Life","Nestlé Health Science",
+   {n:"Purina",k:["Dog Chow*","Cat Chow*","Pro Plan*","Excellent*"]},
+   {n:"Nestlé Waters",k:["Perrier","S.Pellegrino","Acqua Panna"]}]},
+ {id:"pepsico",n:"PepsiCo",s:"alimentos",c:"EE.UU.",l:1,note:"Bebidas y snacks. En Argentina, la Pepsi la embotella Cervecería Quilmes, que pertenece al grupo AB InBev.",k:[
+   "Pepsi*","7UP (fuera de EE.UU.)*","Mountain Dew","Gatorade*","H2OH!*","Paso de los Toros*","Quaker*","Rockstar","SodaStream","Poppi",
+   {n:"Snacks (Frito-Lay)",k:["Lay's*","Doritos*","Cheetos*","Ruffles*","Pehuamar*","Twistos*","3D*"]}]},
+ {id:"cocacola",n:"Coca-Cola",s:"alimentos",c:"EE.UU.",l:1,note:"Berkshire Hathaway es uno de sus mayores accionistas (~9%). Coca-Cola tiene ~19% de Monster y ~28% de Coca-Cola FEMSA, la embotelladora que opera en Buenos Aires.",k:[
+   "Coca-Cola*","Sprite*","Fanta*","Schweppes (Argentina y otros países)*","Powerade*","Aquarius*","Cepita*","Ades*","Kin*","Del Valle","Minute Maid","Smartwater","Topo Chico","Costa Coffee"]},
+ {id:"mondelez",n:"Mondelēz",s:"alimentos",c:"EE.UU.",l:1,note:"La ex división de snacks de Kraft. En Argentina es dueña de Terrabusi.",k:[
+   "Oreo*","Milka*","Cadbury","Toblerone","Terrabusi*","Pepitos*","Tita*","Rhodesia*","Club Social*","Express*","Tang*","Clight*","Belvita","Clif Bar","Philadelphia (fuera de EE.UU. y Canadá)"]},
+ {id:"mars",n:"Mars",s:"alimentos",c:"EE.UU. (privada)",note:"Empresa familiar que no cotiza en bolsa. En 2025 compró Kellanova (Pringles, Cheez-It) por unos US$36.000 millones.",k:[
+   "M&M's*","Snickers*","Twix","Milky Way","Skittles","Extra","Orbit*","Ben's Original",
+   {n:"Mars Petcare",k:["Royal Canin*","Pedigree*","Whiskas*","Banfield (veterinarias)","VCA (veterinarias)"]},
+   {n:"Kellanova",id:"kellanova",k:["Pringles*","Cheez-It","Pop-Tarts","Kellogg's (fuera de EE.UU.)*","Eggo","Morningstar Farms"]}]},
+ {id:"ferrero",n:"Ferrero",s:"alimentos",c:"Italia (privada)",note:"Empresa familiar italiana. En 2025 compró WK Kellogg, los cereales Kellogg's de EE.UU.: la misma marca hoy tiene dos dueños según el país.",k:[
+   "Nutella*","Kinder*","Ferrero Rocher*","Tic Tac*","Raffaello","Butterfinger",
+   {n:"WK Kellogg",id:"wkkellogg",k:["Kellogg's (EE.UU.)","Froot Loops (EE.UU.)","Frosted Flakes (EE.UU.)","Rice Krispies (EE.UU.)"]}]},
+ {id:"danone",n:"Danone",s:"alimentos",c:"Francia",l:1,note:"Lácteos, aguas y nutrición infantil.",k:[
+   "Activia*","Danonino*","Ser*","Oikos","Villavicencio*","Villa del Sur*","Levité*","Evian","Volvic","Alpro","Silk",
+   {n:"Nutricia",k:["Aptamil","Nutrilon","Neocate"]}]},
+ {id:"kraftheinz",n:"Kraft Heinz",s:"alimentos",c:"EE.UU.",l:1,note:"Berkshire Hathaway tiene ~27%. En 2025 anunció que se iba a dividir en dos, pero en febrero de 2026 su nuevo CEO puso el plan en pausa.",k:[
+   "Heinz*","Kraft","Philadelphia (EE.UU. y Canadá)","Oscar Mayer","Jell-O","Maxwell House","Lunchables"]},
+ {id:"mccormick",n:"McCormick",s:"alimentos",c:"EE.UU.",l:1,note:"Especias y salsas. En 2026 acordó combinarse con la división de alimentos de Unilever (Knorr, Hellmann's); el cierre se espera para mediados de 2027.",k:[
+   "McCormick","Cholula","Frank's RedHot","French's"]},
+ {id:"abinbev",n:"AB InBev",s:"alimentos",c:"Bélgica",l:1,note:"La cervecera más grande del mundo. Controla Ambev, que a su vez controla Cervecería Quilmes.",k:[
+   "Budweiser*","Stella Artois*","Corona (fuera de EE.UU.)*","Michelob Ultra*","Beck's",
+   {n:"Ambev",id:"ambev",c:"Brasil",l:1,k:["Brahma*","Skol",
+     {n:"Cervecería Quilmes",id:"cmq",c:"Argentina",k:["Quilmes*","Patagonia*","Andes Origen*","Pepsi (embotellado en Argentina)*"]}]}]},
+ {id:"heineken",n:"Heineken",s:"alimentos",c:"Países Bajos",l:1,note:"Segunda cervecera del mundo.",k:["Heineken*","Amstel*","Sol","Tecate","Dos Equis","Birra Moretti","Tiger"]},
+ {id:"magnum",n:"Magnum Ice Cream Co.",s:"alimentos",c:"Países Bajos",l:1,note:"Era la división de helados de Unilever. Se separó en diciembre de 2025 y Unilever se quedó con una parte minoritaria.",k:["Magnum","Ben & Jerry's","Cornetto","Carte d'Or","Breyers"]},
+ {id:"monster",n:"Monster Beverage",s:"alimentos",c:"EE.UU.",l:1,note:"Coca-Cola tiene cerca del 19% de la empresa.",k:["Monster Energy","Reign","Burn"]},
+ {id:"femsa",n:"FEMSA",s:"alimentos",c:"México",l:1,note:"Grupo mexicano. Controla Coca-Cola FEMSA, la embotelladora de Coca-Cola más grande del mundo, que opera en Buenos Aires y buena parte de Latinoamérica.",k:[
+   {n:"Coca-Cola FEMSA",id:"kof",l:1},"OXXO"]},
+ // Higiene y belleza
+ {id:"unilever",n:"Unilever",s:"higiene",c:"Reino Unido",l:1,note:"Se está achicando hacia higiene y belleza: separó los helados en 2025 y en 2026 acordó pasar Knorr y Hellmann's a McCormick.",k:[
+   "Dove*","Rexona*","Axe*","Sedal*","TRESemmé*","Lux*","Vasenol*","Skip*","Ala*","Cif*","Vim*","Comfort","Liquid I.V.","Dermalogica",
+   {n:"Unilever Foods (pasa a McCormick)",id:"ufoods",s:"alimentos",k:["Hellmann's*","Knorr*"]}]},
+ {id:"pg",n:"Procter & Gamble",s:"higiene",c:"EE.UU.",l:1,note:"La mayor empresa de productos de limpieza e higiene del mundo.",k:[
+   "Ariel*","Ace*","Downy*","Pantene*","Head & Shoulders*","Herbal Essences*","Gillette*","Oral-B*","Braun","Pampers*","Always*","Old Spice*","Olay","Febreze","Vick*"]},
+ {id:"loreal",n:"L'Oréal",s:"higiene",c:"Francia",l:1,note:"La familia Bettencourt tiene cerca del 35% y Nestlé alrededor del 20%.",k:[
+   "L'Oréal Paris*","Garnier*","Maybelline*","Lancôme","Kérastase","CeraVe*","La Roche-Posay*","Vichy*","Kiehl's","Aesop","NYX","YSL Beauty (licencia)","Armani Beauty (licencia)"]},
+ {id:"colgate",n:"Colgate-Palmolive",s:"higiene",c:"EE.UU.",l:1,k:[
+   "Colgate*","Palmolive*","Protex*","Lady Speed Stick*","elmex",{n:"Hill's Pet Nutrition",k:["Hill's Science Diet","Hill's Prescription Diet"]}]},
+ {id:"kimberly",n:"Kimberly-Clark",s:"higiene",c:"EE.UU.",l:1,note:"El 2/11/2026 cerró la compra de Kenvue (Tylenol, Listerine), que era el negocio de consumo masivo de Johnson & Johnson hasta 2023.",k:[
+   "Huggies*","Kleenex","Scott*","Kotex*","Plenitud*","Cottonelle",
+   {n:"Kenvue",k:["Listerine*","Tylenol","Neutrogena*","Johnson's (bebé)*","Band-Aid*","Carefree*","Sundown*","o.b.*","Clean & Clear*","Zyrtec"]}]},
+ {id:"esteelauder",n:"Estée Lauder",s:"higiene",c:"EE.UU.",l:1,k:["Estée Lauder","Clinique","MAC","Bobbi Brown","Tom Ford Beauty","Le Labo","The Ordinary"]},
+ // Salud y farmacia
+ {id:"pfizer",n:"Pfizer",s:"salud",c:"EE.UU.",l:1,k:["Paxlovid","Comirnaty (vacuna COVID, con BioNTech)","Prevnar","Viagra","Lipitor","Seagen","Hospira","Metsera"]},
+ {id:"jnj",n:"Johnson & Johnson",s:"salud",c:"EE.UU.",l:1,note:"Separó su negocio de consumo masivo en 2023: hoy es Kenvue.",k:[
+   {n:"Innovative Medicine (ex Janssen)",k:["Stelara","Darzalex","Tremfya"]},{n:"MedTech",k:["Ethicon","DePuy Synthes","Abiomed","Shockwave Medical"]},"Intra-Cellular Therapies"]},
+ {id:"roche",n:"Roche",s:"salud",c:"Suiza",l:1,note:"Las familias fundadoras Hoffmann y Oeri controlan cerca de la mitad de los votos.",k:["Genentech","Chugai (mayoría)","Roche Diagnostics","Foundation Medicine","Spark Therapeutics"]},
+ {id:"merck",n:"Merck & Co. (MSD)",s:"salud",c:"EE.UU.",l:1,note:"Fuera de EE.UU. y Canadá se llama MSD.",k:["Keytruda","Gardasil","Januvia"]},
+ {id:"lilly",n:"Eli Lilly",s:"salud",c:"EE.UU.",l:1,note:"La farmacéutica más valiosa del mundo gracias a sus medicamentos para diabetes y obesidad.",k:["Mounjaro","Zepbound","Trulicity","Humalog","Verzenio"]},
+ {id:"astrazeneca",n:"AstraZeneca",s:"salud",c:"Reino Unido",l:1,k:["Alexion","Farxiga","Tagrisso","Imfinzi"]},
+ {id:"abbott",n:"Abbott",s:"salud",c:"EE.UU.",l:1,k:["Ensure*","PediaSure*","Similac*","Glucerna*","FreeStyle Libre*"]},
+ {id:"bayer",n:"Bayer",s:"salud",c:"Alemania",l:1,note:"Compró Monsanto en 2018: el mismo grupo vende aspirinas y semillas de soja.",k:[
+   {n:"Bayer Pharmaceuticals",k:["Xarelto","Eylea (fuera de EE.UU.)"]},
+   {n:"Bayer Consumer Health",k:["Aspirina*","Bepanthen*","Redoxon*","Supradyn*","Alka-Seltzer"]},
+   {n:"Bayer Crop Science (ex Monsanto)",s:"agro",k:["Roundup","Dekalb*","Intacta (soja)*"]}]},
+ {id:"novo",n:"Fundación Novo Nordisk",s:"salud",c:"Dinamarca",note:"Una fundación que, a través de Novo Holdings, controla Novo Nordisk (Ozempic) y es dueña de Catalent, uno de los grandes fabricantes de medicamentos para terceros.",k:[
+   {n:"Novo Holdings",k:[{n:"Novo Nordisk",id:"novonordisk",l:1,k:["Ozempic","Wegovy","Rybelsus","NovoRapid"]},"Catalent","Novonesis"]}]},
+ {id:"cvs",n:"CVS Health",s:"salud",c:"EE.UU.",l:1,note:"Farmacias, seguro médico y gestión de recetas en una sola empresa.",k:["CVS Pharmacy","Aetna","CVS Caremark","Oak Street Health"]},
+ {id:"unitedhealth",n:"UnitedHealth",s:"salud",c:"EE.UU.",l:1,k:["UnitedHealthcare",{n:"Optum",k:["Optum Rx","Optum Health"]}]},
+ {id:"walgreens",n:"Walgreens Boots",s:"salud",c:"EE.UU. (privada)",note:"Desde 2025 es de Sycamore Partners, un fondo de private equity.",k:["Walgreens","Duane Reade","Boots (Reino Unido)"]},
+ // Comercio
+ {id:"walmart",n:"Walmart",s:"comercio",c:"EE.UU.",l:1,note:"El mayor minorista del mundo. Se fue de Argentina en 2020: vendió sus tiendas al Grupo de Narváez, que hoy las opera como ChangoMâs.",k:[
+   "Walmart","Sam's Club",{n:"Walmart de México",k:["Bodega Aurrerá"]},"Flipkart","PhonePe"]},
+ {id:"amazon",n:"Amazon",s:"comercio",c:"EE.UU.",l:1,k:[
+   {n:"AWS (nube)",s:"tecnologia"},"Prime Video*","MGM Studios","Twitch*","Audible","Whole Foods Market","Ring","Kindle*","Zoox","One Medical","Amazon Leo (ex Kuiper)"]},
+ {id:"costco",n:"Costco",s:"comercio",c:"EE.UU.",l:1,k:["Kirkland Signature"]},
+ {id:"carrefour",n:"Carrefour",s:"comercio",c:"Francia",l:1,note:"Puso en venta su filial argentina en 2025, pero en febrero de 2026 canceló la venta y la mantiene.",k:["Carrefour Argentina*","Carrefour Brasil (Atacadão)"]},
+ {id:"alibaba",n:"Alibaba",s:"comercio",c:"China",l:1,note:"Tiene cerca de un tercio de Ant Group, la dueña de Alipay.",k:["Taobao","Tmall","AliExpress*","Lazada",{n:"Alibaba Cloud",s:"tecnologia"},"Cainiao"]},
+ {id:"ant",n:"Ant Group",s:"comercio",c:"China",k:["Alipay"]},
+ {id:"meli",n:"Mercado Libre",s:"comercio",c:"Argentina (sede en Uruguay)",l:1,us:1,note:"Fundada en Buenos Aires en 1999. Cotiza en el Nasdaq de EE.UU.",k:["Mercado Libre*","Mercado Pago*","Mercado Envíos*","Mercado Ads"]},
+ // Tecnología
+ {id:"apple",n:"Apple",s:"tecnologia",c:"EE.UU.",l:1,note:"Berkshire Hathaway sigue entre sus accionistas importantes.",k:["iPhone*","Mac","iPad","App Store","Apple TV","Apple Music","Beats","Shazam"]},
+ {id:"alphabet",n:"Alphabet",s:"tecnologia",c:"EE.UU.",l:1,note:"La empresa madre de Google.",k:[
+   {n:"Google",k:["Buscador Google*","YouTube*","Android*","Chrome*","Gmail*","Google Maps*","Google Cloud","Fitbit"]},"Waymo","Google DeepMind","Verily","Calico"]},
+ {id:"microsoft",n:"Microsoft",s:"tecnologia",c:"EE.UU.",l:1,note:"Tiene alrededor del 27% de OpenAI desde la reestructuración de 2025.",k:[
+   "Windows*","Microsoft 365*","Azure","LinkedIn*","GitHub","Bing",
+   {n:"Xbox",s:"entretenimiento",k:[{n:"Activision Blizzard",k:["Call of Duty*","World of Warcraft","Candy Crush (King)*"]},"Bethesda","Minecraft (Mojang)*"]}]},
+ {id:"meta",n:"Meta",s:"tecnologia",c:"EE.UU.",l:1,note:"Mark Zuckerberg controla la mayoría de los votos con acciones especiales.",k:["Facebook*","Instagram*","WhatsApp*","Messenger","Threads","Meta Quest"]},
+ {id:"nvidia",n:"Nvidia",s:"tecnologia",c:"EE.UU.",l:1,note:"Fabrica la mayoría de los chips con los que se entrena la inteligencia artificial.",k:["GeForce","CUDA","Mellanox (redes)"]},
+ {id:"samsung",n:"Grupo Samsung",s:"tecnologia",c:"Corea del Sur",note:"Un chaebol: las empresas del grupo tienen acciones unas de otras y así la familia Lee mantiene el control.",k:[
+   {n:"Samsung Electronics",l:1,k:["Galaxy*",{n:"Harman",k:["JBL*"]}]},"Samsung Biologics","Samsung C&T","Samsung Life Insurance","Samsung Heavy Industries"]},
+ {id:"tencent",n:"Tencent",s:"tecnologia",c:"China",l:1,note:"El gigante chino de mensajería y videojuegos. Tiene una parte importante de Epic Games.",k:[
+   "WeChat","QQ","Tencent Video",{n:"Riot Games",s:"entretenimiento",k:["League of Legends*","Valorant*"]},{n:"Supercell",s:"entretenimiento",k:["Clash Royale*","Brawl Stars*"]},"Tencent Music"]},
+ {id:"openai",n:"OpenAI",s:"tecnologia",c:"EE.UU. (privada)",k:["ChatGPT*","Sora"]},
+ {id:"epic",n:"Epic Games",s:"entretenimiento",c:"EE.UU. (privada)",k:["Fortnite*","Unreal Engine","Epic Games Store"]},
+ // Entretenimiento
+ {id:"disney",n:"Disney",s:"entretenimiento",c:"EE.UU.",l:1,k:[
+   {n:"Walt Disney Studios",k:["Pixar","Marvel Studios","Lucasfilm (Star Wars)","20th Century Studios"]},
+   "Disney+*","ESPN*","ABC","Hulu","National Geographic (mayoría)*","Parques Disney","Fubo (mayoría)"]},
+ {id:"comcast",n:"Comcast",s:"entretenimiento",c:"EE.UU.",l:1,k:[
+   {n:"NBCUniversal",k:["Universal Pictures","DreamWorks Animation","Illumination","Peacock","NBC","Telemundo","Parques Universal"]},"Sky","Xfinity"]},
+ {id:"paramount",n:"Skydance (ex Paramount)",s:"entretenimiento",c:"EE.UU.",l:1,note:"Controlada por la familia Ellison. El 6/10/2026 cerró la compra de Warner Bros. Discovery por unos US$110.000 millones y la empresa pasó a llamarse Skydance. Parte del capital lo pusieron fondos soberanos de Arabia Saudita, Qatar y Abu Dabi.",k:[
+   "Paramount Pictures","CBS","Paramount+*","Pluto TV*","MTV*","Nickelodeon*","Comedy Central",
+   {n:"Warner Bros. Discovery",k:["Warner Bros. Pictures","HBO","HBO Max*","DC Studios","CNN*","Discovery Channel*","TNT Sports*","Cartoon Network*"]}]},
+ {id:"netflix",n:"Netflix",s:"entretenimiento",c:"EE.UU.",l:1,note:"Había acordado comprar los estudios de Warner a fines de 2025, pero en febrero de 2026 Paramount presentó una oferta mejor y se quedó afuera.",k:["Netflix*"]},
+ {id:"sony",n:"Sony",s:"entretenimiento",c:"Japón",l:1,k:["PlayStation*","Sony Pictures","Crunchyroll*","Sony Music","Bungie","Sony Electronics"]},
+ {id:"livenation",n:"Live Nation",s:"entretenimiento",c:"EE.UU.",l:1,note:"La mayor productora de conciertos del mundo y dueña de la ticketera más grande.",k:["Ticketmaster","Live Nation Concerts","C3 Presents (Lollapalooza)"]},
+ // Deporte
+ {id:"nike",n:"Nike",s:"deporte",c:"EE.UU.",l:1,k:["Nike*","Jordan*","Converse*"]},
+ {id:"adidas",n:"adidas",s:"deporte",c:"Alemania",l:1,k:["adidas*","adidas Originals*"]},
+ {id:"cfg",n:"City Football Group",s:"deporte",c:"Reino Unido · Abu Dabi",note:"Controlado por Abu Dhabi United Group, del jeque Mansour bin Zayed. Silver Lake tiene una parte minoritaria. Es la red de clubes más grande del mundo.",k:[
+   "Manchester City","New York City FC","Melbourne City","Girona (participación)","EC Bahia","Palermo","Montevideo City Torque"]},
+ {id:"redbull",n:"Red Bull",s:"deporte",c:"Austria (privada)",note:"51% de la familia tailandesa Yoovidhya y 49% de Mark Mateschitz. Usa el deporte como marketing de una bebida.",k:[
+   "Red Bull (bebida)*","Red Bull Racing (F1)","Racing Bulls (F1)","RB Leipzig","Red Bull Salzburg","Red Bull Bragantino","New York Red Bulls"]},
+ {id:"liberty",n:"Liberty Media",s:"deporte",c:"EE.UU.",l:1,note:"Desde 2025 controla también MotoGP (Dorna).",k:["Fórmula 1*","MotoGP (Dorna)*"]},
+ // Transporte
+ {id:"toyota",n:"Toyota",s:"transporte",c:"Japón",l:1,note:"Fabrica la Hilux y la SW4 en Zárate, Buenos Aires. Tiene cerca del 20% de Subaru.",k:["Toyota*","Lexus","Daihatsu"]},
+ {id:"subaru",n:"Subaru",s:"transporte",c:"Japón",l:1,k:["Subaru*"]},
+ {id:"vw",n:"Grupo Volkswagen",s:"transporte",c:"Alemania",l:1,note:"Controlado por Porsche SE, el holding de las familias Porsche y Piëch. Fabrica la Amarok en General Pacheco.",k:[
+   "Volkswagen*",{n:"Audi",k:["Audi*","Lamborghini","Ducati"]},"Porsche (≈75%)","Bentley","Škoda","SEAT / Cupra",
+   {n:"Traton (camiones)",k:["Scania*","MAN","VW Camiones y Buses*"]}]},
+ {id:"porschese",n:"Porsche SE",s:"transporte",c:"Alemania",l:1,note:"Holding de las familias Porsche y Piëch, nietos de Ferdinand Porsche.",k:[]},
+ {id:"stellantis",n:"Stellantis",s:"transporte",c:"Países Bajos",l:1,note:"Fusión de Fiat Chrysler y PSA (2021). Su principal accionista es Exor, de la familia Agnelli.",k:[
+   "Fiat*","Peugeot*","Citroën*","Jeep*","Ram*","Chrysler","Dodge","Alfa Romeo","Maserati","Opel","DS"]},
+ {id:"ferrari",n:"Ferrari",s:"transporte",c:"Italia",l:1,k:["Ferrari (autos)","Scuderia Ferrari (F1)"]},
+ {id:"byd",n:"BYD",s:"transporte",c:"China",l:1,note:"El mayor fabricante de autos eléctricos del mundo; llegó a Argentina en 2025.",k:["BYD*","Denza","Yangwang"]},
+ {id:"tesla",n:"Tesla",s:"transporte",c:"EE.UU.",l:1,k:["Tesla (autos)","Tesla Energy"]},
+ {id:"uber",n:"Uber",s:"transporte",c:"EE.UU.",l:1,k:["Uber*","Uber Eats","Postmates"]},
+ {id:"maersk",n:"Maersk",s:"transporte",c:"Dinamarca",l:1,k:["Maersk Line","APM Terminals"]},
+ {id:"msc",n:"MSC",s:"transporte",c:"Suiza (privada)",note:"La naviera de contenedores más grande del mundo; es de la familia Aponte.",k:["MSC (contenedores)","MSC Cruceros","Medlog"]},
+ // Agro
+ {id:"cargill",n:"Cargill",s:"agro",c:"EE.UU. (privada)",note:"Una de las cuatro 'ABCD' (ADM, Bunge, Cargill, Louis Dreyfus) que mueven gran parte de los granos del mundo. Es la empresa privada más grande de EE.UU.",k:["Granos y oleaginosas*","Carnes"]},
+ {id:"adm",n:"ADM",s:"agro",c:"EE.UU.",l:1,k:["Molienda y oleaginosas*","Ingredientes alimentarios"]},
+ {id:"bunge",n:"Bunge",s:"agro",c:"EE.UU.",l:1,note:"En 2025 se fusionó con Viterra.",k:["Bunge*","Viterra*"]},
+ {id:"ldc",n:"Louis Dreyfus",s:"agro",c:"Países Bajos (privada)",k:["LDC granos*","LDC café y algodón"]},
+ {id:"syngenta",n:"Syngenta Group",s:"agro",c:"China (estatal)",note:"Pertenece a Sinochem, del Estado chino.",k:["Syngenta*","Adama","Nidera Semillas*"]},
+ // Lujo
+ {id:"lvmh",n:"LVMH",s:"lujo",c:"Francia",l:1,note:"Controlado por la familia de Bernard Arnault. En Mendoza es dueño de Bodegas Chandon y Terrazas de los Andes.",k:[
+   {n:"Moda y cuero",k:["Louis Vuitton","Dior","Fendi","Celine","Givenchy","Loewe"]},
+   {n:"Vinos y licores",k:["Moët & Chandon","Dom Pérignon","Hennessy","Chandon Argentina*","Terrazas de los Andes*"]},
+   {n:"Relojes y joyas",k:["Tiffany & Co.","Bulgari","TAG Heuer"]},"Sephora"]},
+ {id:"kering",n:"Kering",s:"lujo",c:"Francia",l:1,note:"Controlado por la familia Pinault.",k:["Gucci","Saint Laurent","Balenciaga","Bottega Veneta"]},
+ // Fondos y holdings
+ {id:"berkshire",n:"Berkshire Hathaway",s:"finanzas",c:"EE.UU.",l:1,note:"El holding de Warren Buffett, que dejó de ser CEO a fines de 2025 (lo reemplazó Greg Abel). Además de sus empresas propias, tiene partes de Coca-Cola, Apple y Kraft Heinz.",k:[
+   "GEICO (seguros)","BNSF (ferrocarril)","Berkshire Hathaway Energy","Duracell*","Dairy Queen","See's Candies","Pilot (estaciones de servicio)"]},
+ {id:"exor",n:"Exor",s:"finanzas",c:"Países Bajos",l:1,note:"El holding de la familia Agnelli (Fiat). Principal accionista de Stellantis y de Ferrari, y dueño de la Juventus.",k:["Juventus"]},
+ {id:"pif",n:"PIF (Arabia Saudita)",s:"finanzas",c:"Arabia Saudita",note:"El fondo soberano saudí. Desde agosto de 2026 controla EA (FIFA/EA Sports FC) junto a Silver Lake y Affinity Partners.",k:[
+   {n:"Electronic Arts (EA)",id:"ea",s:"entretenimiento",k:["EA Sports FC*","Madden NFL","The Sims","Battlefield","Apex Legends"]},
+   {n:"Newcastle United (≈85%)",s:"deporte"},{n:"LIV Golf",s:"deporte"},
+   {n:"Savvy Games Group",s:"entretenimiento",k:[{n:"Scopely",k:["Monopoly Go","Pokémon GO*"]},"ESL FACEIT Group"]}]},
+ {id:"silverlake",n:"Silver Lake",s:"finanzas",c:"EE.UU. (privada)",note:"Fondo de private equity. Dueño de Endeavor (UFC y WWE vía TKO), socio en la compra de EA y accionista minoritario del City Football Group.",k:[
+   {n:"Endeavor",s:"deporte",k:[{n:"TKO Group",l:1,us:1,k:["UFC*","WWE*","PBR"]}]}]},
+ {id:"blackrock",n:"BlackRock",type:"fund",l:1,s:"finanzas",c:"EE.UU.",note:"La administradora de inversiones más grande del mundo.",k:["iShares (ETF)","Aladdin (software de inversión)"]},
+ {id:"vanguard",n:"Vanguard",type:"fund",s:"finanzas",c:"EE.UU.",note:"La pionera de los fondos indexados. Es propiedad de sus propios fondos, o sea, de sus inversores.",k:[]},
+ {id:"statestreet",n:"State Street",type:"fund",l:1,s:"finanzas",c:"EE.UU.",k:["SPDR (ETF)"]}
+];
+
+/* Participaciones, compras en curso y vínculos comerciales entre grupos */
+const LINKS = [
+ ["nestle","loreal","≈20% de las acciones","stake"],
+ ["berkshire","cocacola","≈9%","stake"],
+ ["berkshire","kraftheinz","≈27%","stake"],
+ ["berkshire","apple","participación relevante","stake"],
+ ["cocacola","monster","≈19%","stake"],
+ ["cocacola","kof","≈28% de la embotelladora","stake"],
+ ["microsoft","openai","≈27%","stake"],
+ ["alibaba","ant","≈33%","stake"],
+ ["tencent","epic","participación minoritaria importante","stake"],
+ ["exor","stellantis","≈15%, principal accionista","stake"],
+ ["exor","ferrari","principal accionista","stake"],
+ ["porschese","vw","≈31% del capital y 53% de los votos","stake"],
+ ["toyota","subaru","≈20%","stake"],
+ ["silverlake","ea","socio minoritario en la compra","stake"],
+ ["silverlake","cfg","participación minoritaria","stake"],
+ ["unilever","magnum","parte minoritaria tras la separación","stake"],
+ ["ufoods","mccormick","Knorr y Hellmann's pasan a McCormick (mediados de 2027)","pending"],
+ ["cmq","pepsico","embotella Pepsi en Argentina","deal"],
+ ["wkkellogg","kellanova","se reparten la marca Kellogg's","deal"],
+ ["kraftheinz","mondelez","se reparten la marca Philadelphia","deal"],
+ ["pif","paramount","aportó capital para comprar Warner","deal"]
+];
+
+
+
+
+
+/* Facturación anual aproximada, último ejercicio disponible, en miles de millones de US$.
+   EST = estimación (empresa privada o dato parcial). NOMINAL = fondos/holdings sin facturación comparable: tamaño fijo. */
+const REV={nestle:105,pepsico:93,cocacola:48,mondelez:38,mars:60,ferrero:23,danone:30,kraftheinz:25,mccormick:7,abinbev:59,heineken:34,magnum:9,monster:8,femsa:43,
+ unilever:58,pg:84,loreal:49,colgate:20,kimberly:32,esteelauder:14,
+ pfizer:62,jnj:93,roche:73,merck:64,lilly:64,astrazeneca:58,abbott:44,bayer:51,novo:50,cvs:400,unitedhealth:445,walgreens:150,
+ walmart:710,amazon:717,costco:275,carrefour:95,alibaba:140,ant:25,meli:28,
+ apple:416,alphabet:400,microsoft:282,meta:200,nvidia:215,samsung:230,tencent:105,openai:13,epic:6,
+ disney:94,comcast:124,paramount:70,netflix:45,sony:80,livenation:25,
+ nike:46,adidas:28,cfg:1.5,redbull:12,liberty:4.5,
+ toyota:320,subaru:32,vw:350,stellantis:170,ferrari:8,byd:112,tesla:95,uber:51,maersk:54,msc:90,
+ cargill:154,adm:80,bunge:70,ldc:55,syngenta:29,lvmh:90,kering:17,berkshire:372,blackrock:22,statestreet:14};
+const EST=new Set(["mars","ferrero","msc","redbull","cfg","ant","epic","openai","ldc","samsung","walgreens","novo"]);
+const NOMINAL=new Set(["exor","pif","silverlake","vanguard","porschese"]);
+const AUM={blackrock:"más de US$ 13 billones (millones de millones) en activos",vanguard:"más de US$ 10 billones en activos",statestreet:"alrededor de US$ 5 billones en activos",pif:"alrededor de US$ 1 billón en activos"};
+
+
+
+/* ---------- Modelo ---------- */
+const byId=new Map(), all=[];
+const within=(n,root)=>{ let p=n; while(p){ if(p===root) return true; p=p.parent; } return false; };
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function build(o,parent){
+  if(typeof o==="string") o={n:o};
+  let name=o.n, ar=!!o.ar;
+  if(name.endsWith("*")){ name=name.slice(0,-1); ar=true; }
+  let id=o.id||(parent?parent.id+"/"+slug(name):slug(name));
+  while(byId.has(id)) id+="_";
+  const c=o.c||(parent?parent.c:"");
+  const n={id,name,ar,parent:parent||null,s:o.s||(parent?parent.s:"finanzas"),c,l:!!o.l,us:o.us?true:/^EE\.UU\.$/.test(c),note:o.note||"",kids:[]};
+  n.type=o.type||(parent?null:"group");
+  byId.set(id,n); all.push(n);
+  (o.k||[]).forEach(ch=>n.kids.push(build(ch,n)));
+  if(!n.type) n.type=n.kids.length?"sub":"brand";
+  return n;
+}
+/* Marcas que pertenecen a otro rubro que el principal de su dueño, y algunas que agregan */
+const ADD={
+  exor:[{n:"Philips (participación)",s:"salud"},{n:"The Economist (≈43%)",s:"entretenimiento"},{n:"Christian Louboutin (≈24%)",s:"lujo"}],
+  pif:[{n:"Lucid Motors (≈57%)",s:"transporte"},{n:"Riyadh Air (aerolínea)",s:"transporte"}],
+  lvmh:[{n:"Les Échos y Le Parisien (diarios)",s:"entretenimiento"}],
+  redbull:[{n:"Red Bull Media House",s:"entretenimiento"}]
+};
+GROUPS.forEach(g=>{ if(ADD[g.id]) g.k=(g.k||[]).concat(ADD[g.id]); });
+const MOVE={
+  amazon:{"Prime Video":"entretenimiento","MGM Studios":"entretenimiento","Twitch":"entretenimiento","Audible":"entretenimiento","Ring":"tecnologia","Kindle":"tecnologia","Amazon Leo (ex Kuiper)":"tecnologia","Zoox":"transporte","One Medical":"salud"},
+  alphabet:{"YouTube":"entretenimiento","Waymo":"transporte","Verily":"salud","Calico":"salud"},
+  apple:{"Apple TV":"entretenimiento","Apple Music":"entretenimiento"},
+  samsung:{"Samsung Biologics":"salud","Samsung Heavy Industries":"transporte"},
+  tencent:{"Tencent Video":"entretenimiento","Tencent Music":"entretenimiento"},
+  sony:{"Sony Electronics":"tecnologia"},
+  disney:{"ESPN":"deporte"},
+  paramount:{"TNT Sports":"deporte"},
+  comcast:{"Xfinity":"tecnologia"},
+  nestle:{"Nestlé Health Science":"salud","Nature's Bounty":"salud","Garden of Life":"salud"},
+  mars:{"Banfield (veterinarias)":"salud","VCA (veterinarias)":"salud"},
+  danone:{"Nutricia":"salud"},
+  berkshire:{"BNSF (ferrocarril)":"transporte","Pilot (estaciones de servicio)":"transporte","Duracell":"tecnologia","Dairy Queen":"alimentos","See's Candies":"alimentos"},
+  exor:{"Juventus":"deporte"},
+  redbull:{"Red Bull (bebida)":"alimentos"},
+  lvmh:{"Vinos y licores":"alimentos","Sephora":"higiene"},
+  uber:{"Uber Eats":"comercio","Postmates":"comercio"},
+  femsa:{"OXXO":"comercio"},
+  cargill:{"Carnes":"alimentos"},
+  adm:{"Ingredientes alimentarios":"alimentos"}
+};
+GROUPS.forEach(g=>{ const n=build(g,null); n.top=true; });
+{ const setS=(n,k)=>{ n.s=k; n.kids.forEach(c=>setS(c,k)); };
+  const depth=n=>{ let d=0,p=n; while(p.parent){ d++; p=p.parent; } return d; };
+  Object.entries(MOVE).forEach(([gid,map])=>{ const g=byId.get(gid); if(!g) return;
+    all.filter(n=>n!==g&&within(n,g)&&map[n.name]).sort((a,b)=>depth(a)-depth(b)).forEach(n=>setS(n,map[n.name])); }); }
+const tops=all.filter(n=>n.top);
+const leavesOf=n=>n.kids.length? n.kids.flatMap(leavesOf) : [n];
+const hasAr=n=>n.ar||n.kids.some(hasAr);
+all.forEach(n=>{ n.hasAr=hasAr(n); });
+tops.forEach(t=>{ t.rev=REV[t.id]??null; t.est=EST.has(t.id); t.nominal=NOMINAL.has(t.id)||t.rev==null; t.leaves=t.kids.length? leavesOf(t):[]; t.arLeaves=t.leaves.filter(l=>l.ar);
+  t.rub=new Map(); t.leaves.forEach(l=>{ if(l.s==="finanzas") return; if(!t.rub.has(l.s)) t.rub.set(l.s,[]); t.rub.get(l.s).push(l); }); });
+const chain=n=>{ const a=[]; let p=n.parent; while(p){ a.unshift(p); p=p.parent; } return a; };
+const topOf=n=>{ let p=n; while(p&&!p.top) p=p.parent; return p; };
+const LK=LINKS.map(([f,t,label,kind])=>({from:byId.get(f),to:byId.get(t),label,kind})).filter(x=>x.from&&x.to);
+const fundsHeld=f=>tops.filter(x=>x.l&&x.type!=="fund"&&(f.id==="blackrock"||x.us));
+const fmtRev=v=>`US$ ${Math.round(v*1000).toLocaleString("es-AR")} millones`;
+const fmtShort=v=>`US$ ${v<10? v.toLocaleString("es-AR",{maximumFractionDigits:1}) : Math.round(v).toLocaleString("es-AR")} mil millones`;
+
+const ORDER=["varios","alimentos","higiene","salud","comercio","tecnologia","entretenimiento","deporte","transporte","agro","lujo","finanzas"];
+const LABEL={varios:"Están en varios rubros",alimentos:"Comida y bebida",higiene:"Higiene y belleza",salud:"Salud y farmacia",comercio:"Súper y compras",tecnologia:"Tecnología",entretenimiento:"Pantallas y medios",deporte:"Deporte",transporte:"Autos y transporte",agro:"Campo y granos",lujo:"Moda y lujo",finanzas:"Los dueños de los dueños"};
+const WHERE={alimentos:"en el súper",higiene:"en el baño",salud:"en la farmacia y la salud",comercio:"cuando comprás",tecnologia:"en tu celu y tu compu",entretenimiento:"en las pantallas",deporte:"en el deporte",transporte:"cuando te movés",agro:"en el campo",lujo:"en la ropa y el lujo"};
+
+/* ---------- Colores de las marcas ---------- */
+const PAL_L=["#C2410C","#1A1611","#8F300A","#4A3F33","#A8450E","#5B5244","#7A3B12","#2B251D","#B4511A","#6E6252","#9B1C1C","#3A332A","#8A3A10","#262019"];
+const PAL_D=["#C2410C","#1A1611","#8F300A","#4A3F33","#A8450E","#5B5244","#7A3B12","#2B251D","#B4511A","#6E6252","#9B1C1C","#3A332A","#8A3A10","#262019"];
+const dark=()=>document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+const hash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
+function chipStyle(name){
+  const i=hash(name)%PAL_L.length, c=dark()?PAL_D[i]:PAL_L[i];
+  return `color:${c};background:color-mix(in srgb, ${c} 9%, var(--card))`;
+}
+const scol=k=>k==="varios"?"var(--ink)":`var(--s-${k})`;
+const RUB=["alimentos","higiene","salud","comercio","tecnologia","entretenimiento","deporte","transporte","agro","lujo"];
+tops.forEach(t=>{ t.rubros=RUB.filter(k=>t.rub.has(k)); });
+const SHORT={...LABEL,finanzas:"Seguros y finanzas"};
+const isMulti=t=>t.type!=="fund"&&t.rubros.length>=2;
+const homeTab=t=> t.s==="finanzas"? "finanzas" : t.s;
+
+/* ---------- Estado ---------- */
+const state={sector:"alimentos",ar:false,open:new Set(),flash:null};
+const VISIBLE=12;
+
+/* ---------- Pestañas ---------- */
+const tabsEl=document.getElementById("tabs");
+function renderTabs(){
+  tabsEl.innerHTML=ORDER.map(k=>`<button class="tab" role="tab" type="button" data-k="${k}" aria-selected="${k===state.sector}"><span class="dot" style="background:${scol(k)}"></span>${LABEL[k]}</button>`).join("");
+  tabsEl.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ setSector(b.dataset.k); window.scrollTo({top:0,behavior:"smooth"}); });
+}
+function setSector(k){ if(state.sector!==k) state.open.clear(); state.sector=k; renderTabs(); renderSector(); const t=tabsEl.querySelector(`[data-k="${k}"]`); if(t) t.scrollIntoView({inline:"nearest",block:"nearest"}); }
+
+/* ---------- Rubro ---------- */
+const grid=document.getElementById("grid");
+const byRev=(a,b)=>(b.nominal?-1:b.rev)-(a.nominal?-1:a.rev) || b.leaves.length-a.leaves.length;
+function companiesOf(k){
+  if(k==="varios") return tops.filter(isMulti).sort((a,b)=>b.rubros.length-a.rubros.length||byRev(a,b));
+  if(k==="finanzas") return tops.filter(t=>t.s==="finanzas").sort(byRev);
+  return tops.filter(t=>t.type!=="fund"&&t.rub.has(k)).sort(byRev);
+}
+function listFor(t,k){
+  let list= (k==="varios"||k==="finanzas")? t.leaves.slice() : (t.rub.get(k)||[]).slice();
+  if(state.ar) list=list.filter(l=>l.ar);
+  list.sort((a,b)=>(b.ar?1:0)-(a.ar?1:0));
+  if(k==="varios"||k==="finanzas"){ const ord=x=>{ const i=RUB.indexOf(x.s); return i<0?99:i; }; list.sort((a,b)=>ord(a)-ord(b)); }
+  return list;
+}
+function shownFor(t,k,list){
+  if(state.open.has(t.id)) return list;
+  if(k!=="varios") return list.slice(0,VISIBLE);
+  // en "varios": hasta 3 marcas de cada rubro, para que se vean todos los rubros
+  const cnt={}; return list.filter(l=>{ cnt[l.s]=(cnt[l.s]||0)+1; return cnt[l.s]<=3; });
+}
+function renderSector(){
+  const k=state.sector, cos=companiesOf(k);
+  const lists=cos.map(c=>{ const l=(k==="varios"||k==="finanzas")? c.leaves : (c.rub.get(k)||[]); return l; });
+  const nBrands=d3sum(lists.map(l=>l.length)), nAr=d3sum(lists.map(l=>l.filter(x=>x.ar).length));
+  const hl=document.getElementById("headline"), sub=document.getElementById("sub");
+  if(k==="varios"){
+    const top3=cos.slice(0,3).map(c=>`${c.name} (${c.rubros.length})`).join(", ");
+    hl.innerHTML=`<em style="color:${scol(k)}">${cos.length} empresas</em> tienen marcas en más de un rubro`;
+    sub.textContent=`Las que más se reparten: ${top3}. Debajo de cada marca dice a qué rubro pertenece.`;
+  } else if(k==="finanzas"){
+    hl.innerHTML=`Los que tienen acciones <em style="color:${scol(k)}">de casi todos</em>`;
+    sub.textContent="Fondos de inversión y holdings que figuran como accionistas de muchísimas de las empresas de los otros rubros. Tocá una empresa para ir a verla.";
+  } else {
+    hl.innerHTML=`${WHERE[k][0].toUpperCase()+WHERE[k].slice(1)}: <em style="color:${scol(k)}">${cos.length} empresas</em> son dueñas de ${nBrands} marcas`;
+    const others=cos.filter(c=>c.s!==k).length;
+    sub.textContent=`${nAr} de esas marcas se consiguen en Argentina.${others?` ${others} de estas empresas son de otro rubro y también tienen marcas acá.`:""} Tocá cualquier marca para ver de quién es.`;
+  }
+  bAr.hidden=(k==="finanzas");
+  grid.innerHTML=cos.map(t=>cardHTML(t,k)).join("");
+  bindGrid(); requestAnimationFrame(drawWires);
+}
+const d3sum=a=>a.reduce((x,y)=>x+y,0);
+function cardHTML(t,k=state.sector){
+  const col=scol(t.s);
+  const meta = t.type==="fund"? `Fondo de inversión · ${esc(t.c)}`
+    : t.nominal? `Holding · ${esc(t.c)}`
+    : `Factura <b>${fmtShort(t.rev)}</b> por año · ${esc(t.c)}`;
+  let chips="";
+  if(t.type==="fund"){
+    const held=fundsHeld(t);
+    chips=`<div class="chips">${held.slice(0,state.open.has(t.id)?999:VISIBLE).map(h=>`<button class="chip" type="button" data-jump="${esc(h.id)}" style="${chipStyle(h.name)}"><span class="n">${esc(h.name)}</span><span class="v">accionista</span></button>`).join("")}${held.length>VISIBLE&&!state.open.has(t.id)?`<button class="chip more" type="button" data-more="${esc(t.id)}"><span class="n">+${held.length-VISIBLE} empresas más</span></button>`:""}</div>`;
+  } else {
+    const list=listFor(t,k), show=shownFor(t,k,list);
+    chips= list.length? `<div class="chips">${show.map(l=>{
+        if(k==="varios"||(k==="finanzas"&&l.s!=="finanzas")) return `<button class="chip${state.flash===l.id?" on":""}" type="button" data-id="${esc(l.id)}" style="${chipStyle(l.name)}"><span class="n">${esc(l.name.replace(/\s*\((.+)\)$/,""))}${l.ar?'<span class="flag" title="Se consigue en Argentina"></span>':""}</span><span class="v">${esc(SHORT[l.s])}</span></button>`;
+        const via=l.parent!==t? l.parent.name : "";
+        return `<button class="chip${state.flash===l.id?" on":""}" type="button" data-id="${esc(l.id)}" style="${chipStyle(l.name)}"><span class="n">${esc(l.name.replace(/\s*\((.+)\)$/,""))}${l.ar?'<span class="flag" title="Se consigue en Argentina"></span>':""}</span>${via||/\((.+)\)$/.test(l.name)?`<span class="v">${esc([via?"de "+via:"",(l.name.match(/\((.+)\)$/)||[])[1]||""].filter(Boolean).join(" · "))}</span>`:""}</button>`; }).join("")}${list.length>show.length?`<button class="chip more" type="button" data-more="${esc(t.id)}"><span class="n">+${list.length-show.length} marcas más</span></button>`:""}</div>`
+      : `<p class="noar">${state.ar? "No tiene marcas en Argentina en este mapa." : ""}</p>`;
+  }
+  const ties=LK.filter(L=>within(L.from,t)||within(L.to,t));
+  const tiesHTML= ties.length? `<ul class="ties">${ties.map(L=>`<li><span class="k" style="background:${L.kind==="stake"?"var(--gold)":L.kind==="pending"?"var(--coral)":"var(--muted)"}"></span><span>${tieText(L,t)}</span></li>`).join("")}</ul>` : "";
+  const others=t.rubros.filter(r=>r!==k);
+  const alsoHTML= (k!=="varios"&&k!=="finanzas"&&others.length)? `<div class="also"><span>${t.s===k?"También tiene marcas en":"Su rubro principal es "+esc(SHORT[t.s])+". También está en"}:</span>${others.map(r=>`<button class="alsob" type="button" data-tab="${r}" data-co="${esc(t.id)}">${esc(SHORT[r])} <span class="cnt">${t.rub.get(r).length}</span></button>`).join("")}</div>`
+    : (k==="varios"? `<div class="also"><span>Está en ${t.rubros.length} rubros:</span>${t.rubros.map(r=>`<button class="alsob" type="button" data-tab="${r}" data-co="${esc(t.id)}">${esc(SHORT[r])} <span class="cnt">${t.rub.get(r).length}</span></button>`).join("")}</div>` : "");
+  return `<article class="co" id="co-${esc(t.id)}" data-id="${esc(t.id)}">
+    <svg class="wires" aria-hidden="true"></svg>
+    <button class="co-head" type="button" data-id="${esc(t.id)}"><span class="co-name" style="color:${col};font-size:${Math.min(t.name.length>14?27:36, t.nominal?24:Math.round(22+14*Math.sqrt(t.rev/717)))}px">${esc(t.name)}</span><span class="co-meta">${meta}</span></button>
+    ${chips}${alsoHTML}${tiesHTML}</article>`;
+}
+function tieText(L,t){
+  const a=`<button class="lk" type="button" data-jump="${esc(L.from.id)}">${esc(L.from.name)}</button>`, b=`<button class="lk" type="button" data-jump="${esc(L.to.id)}">${esc(L.to.name)}</button>`;
+  if(L.kind==="stake") return `${a} tiene acciones de ${b} (${esc(L.label)})`;
+  if(L.kind==="pending") return `${a} → ${b}: ${esc(L.label)}`;
+  return `${a} y ${b}: ${esc(L.label)}`;
+}
+function bindGrid(){
+  grid.querySelectorAll(".chip[data-id]").forEach(b=>b.onclick=()=>openDrawer(byId.get(b.dataset.id)));
+  grid.querySelectorAll(".co-head").forEach(b=>b.onclick=()=>openDrawer(byId.get(b.dataset.id)));
+  grid.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{ state.open.add(b.dataset.more); rerenderCard(b.dataset.more); });
+  grid.querySelectorAll("[data-jump]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); jumpTo(byId.get(b.dataset.jump)); });
+  grid.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>goCompany(byId.get(b.dataset.co),b.dataset.tab));
+}
+function rerenderCard(id){ const el=document.getElementById("co-"+id); const tmp=document.createElement("div"); tmp.innerHTML=cardHTML(byId.get(id)); el.replaceWith(tmp.firstElementChild); bindGrid(); requestAnimationFrame(drawWires); }
+
+/* líneas de la empresa a cada marca */
+/* líneas tipo árbol: empresa → rama de cada fila → cada marca */
+function drawWires(){
+  grid.querySelectorAll(".co").forEach(co=>{
+    const svg=co.querySelector(".wires"), head=co.querySelector(".co-name"), meta=co.querySelector(".co-meta"); if(!head) return;
+    const chips=[...co.querySelectorAll(".chips .chip:not(.more)")];
+    if(!chips.length){ svg.innerHTML=""; return; }
+    const r=co.getBoundingClientRect(), h=head.getBoundingClientRect(), mb=meta.getBoundingClientRect();
+    const cx=h.left+h.width/2-r.left, y0=mb.bottom-r.top+4;
+    const items=chips.map(c=>{ const b=c.getBoundingClientRect(); return {c,x:b.left+b.width/2-r.left,top:b.top-r.top,left:b.left-r.left}; });
+    const rows=[]; items.forEach(it=>{ let row=rows.find(rw=>Math.abs(rw.top-it.top)<4); if(!row){ row={top:it.top,items:[]}; rows.push(row); } row.items.push(it); });
+    rows.sort((a,b)=>a.top-b.top);
+    const rail=Math.max(6,Math.min(...items.map(i=>i.left))-12);
+    rows.forEach((rw,i)=>{ rw.y=rw.top-12; rw.i=i; rw.items.forEach(it=>it.row=rw); });
+    const last=rows[rows.length-1];
+    let d=`M${cx},${y0}V${rows[0].y}`;
+    rows.forEach((rw,i)=>{ const xs=rw.items.map(it=>it.x); const x1=Math.max(...xs), x0=Math.min(...xs);
+      d+= i===0 ? `M${rows.length>1?rail:Math.min(x0,cx)},${rw.y}H${Math.max(x1,cx)}` : `M${rail},${rw.y}H${x1}`;
+      rw.items.forEach(it=>{ d+=`M${it.x},${rw.y}V${it.top}`; }); });
+    if(rows.length>1) d+=`M${rail},${rows[0].y}V${last.y}`;
+    const dots=rows.flatMap(rw=>rw.items.map(it=>`<circle cx="${it.x}" cy="${it.top}" r="2.6"/>`)).join("");
+    const col=getComputedStyle(head).color;
+    svg.innerHTML=`<path d="${d}"/>${dots}<path class="hot" d="" stroke="${col}" opacity="0"/><circle class="hotdot" r="4" fill="${col}" opacity="0"/>`;
+    const hot=svg.querySelector(".hot"), hd=svg.querySelector(".hotdot");
+    items.forEach(it=>{
+      const rw=it.row;
+      const p= rw.i===0 ? `M${cx},${y0}V${rw.y}H${it.x}V${it.top}` : `M${cx},${y0}V${rows[0].y}H${rail}V${rw.y}H${it.x}V${it.top}`;
+      it.c.onmouseenter=()=>{ hot.setAttribute("d",p); hot.setAttribute("opacity",1); hd.setAttribute("cx",it.x); hd.setAttribute("cy",it.top); hd.setAttribute("opacity",1); };
+      it.c.onmouseleave=()=>{ hot.setAttribute("opacity",0); hd.setAttribute("opacity",0); };
+      it.c.onfocus=it.c.onmouseenter; it.c.onblur=it.c.onmouseleave;
+    });
+  });
+}
+let rz; window.addEventListener("resize",()=>{ cancelAnimationFrame(rz); rz=requestAnimationFrame(drawWires); });
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>drawWires());
+
+/* ---------- Solo Argentina ---------- */
+const bAr=document.getElementById("bAr");
+bAr.onclick=()=>{ state.ar=!state.ar; bAr.setAttribute("aria-pressed",state.ar); renderSector(); };
+
+/* ---------- Saltar a una marca o empresa ---------- */
+function goCompany(t,k){ setSector(k); scrollCard(t); window.scrollBy(0,0); }
+function scrollCard(t){ const el=document.getElementById("co-"+t.id); if(el){ el.scrollIntoView({behavior:"smooth",block:"start"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); } }
+function tabFor(n){
+  const t=topOf(n);
+  if(n.top) return companiesOf(state.sector).includes(t)? state.sector : homeTab(t);
+  if(t.s==="finanzas") return "finanzas";
+  return n.s==="finanzas"? homeTab(t) : n.s;
+}
+function jumpTo(n,openIt=true){
+  const t=topOf(n), k=tabFor(n);
+  if(state.sector!==k) setSector(k);
+  closeDrawer(true);
+  if(!n.top){ if(state.ar&&!n.ar){ state.ar=false; bAr.setAttribute("aria-pressed","false"); renderSector(); }
+    const leaves=leavesOf(n).map(l=>l.id), list=listFor(t,k), shown=shownFor(t,k,list);
+    if(!shown.some(l=>leaves.includes(l.id))) state.open.add(t.id);
+    state.flash=n.kids.length? null : n.id; rerenderCard(t.id); }
+  const el=document.getElementById("co-"+t.id);
+  if(el){ el.scrollIntoView({behavior:"smooth",block:"start"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+  if(openIt) setTimeout(()=>openDrawer(n),350);
+}
+
+/* ---------- Panel explicativo ---------- */
+const drawer=document.getElementById("drawer"), scrim=document.getElementById("scrim");
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function openDrawer(n){
+  const t=topOf(n), col=scol(t.s);
+  let h=`<div class="dhead"><span class="kick" style="color:${col}">${n.top?(n.type==="fund"?"Fondo de inversión":"Empresa"):"Marca"} · ${esc(SHORT[n.top?t.s:n.s])}</span><button class="close" type="button" id="dClose" aria-label="Cerrar">✕</button></div>`;
+  h+=`<h3>${esc(n.name)}</h3>`;
+  if(n.ar) h+=`<span class="badge"><span class="flag"></span>Se consigue en Argentina</span>`;
+  if(!n.top){
+    const anc=chain(n).reverse(); // del más cercano al grupo
+    h+=`<p class="say" style="margin-top:16px">${esc(n.name)} es de <b>${esc(t.name)}</b>${t.c?`, de ${esc(t.c.replace(/ \(privada\)/,"").replace(/\.$/,""))}`:""}.</p>`;
+    if(anc.length>1){
+      h+=`<div class="chainv" style="color:${col}">`+[n,...anc].map((x,i)=>`${i?'<div class="stem"></div>':""}<div class="step"><span class="dotc"></span><button type="button" data-go="${esc(x.id)}" style="color:var(--ink)">${esc(x.name)}</button>${i===0?"":`<small>${i===anc.length?"el dueño final":"que es de…"}</small>`}</div>`).join("")+`</div>`;
+    }
+    if(!t.nominal) h+=`<p>${esc(t.name)} factura unos <b>${fmtRev(t.rev)}</b> por año${t.est?" (estimado, porque no cotiza en bolsa)":""}.</p>`;
+    if(n.note) h+=`<p>${esc(n.note)}</p>`;
+    const sib=t.leaves.filter(l=>l!==n&&l.ar);
+    if(sib.length) h+=`<h4>Otras marcas de ${esc(t.name)} que hay en Argentina</h4><div class="pills">${sib.slice(0,24).map(s=>`<button class="pill" type="button" data-go="${esc(s.id)}"><span class="flag"></span>${esc(s.name)}</button>`).join("")}</div>`;
+    if(isMulti(t)) h+=`<h4>${esc(t.name)} está en ${t.rubros.length} rubros</h4><div class="pills">${t.rubros.map(r=>`<button class="pill" type="button" data-tab="${r}">${esc(SHORT[r])} <span style="color:var(--muted)">${t.rub.get(r).length}</span></button>`).join("")}</div>`;
+    if(t.note) h+=`<h4>Sobre ${esc(t.name)}</h4><p>${esc(t.note)}</p>`;
+    h+=`<button class="go" type="button" data-allof="${esc(t.id)}">Ver todas las marcas de ${esc(t.name)}</button>`;
+  } else {
+    h+=`<div class="facts">`;
+    if(n.type==="fund"&&AUM[n.id]) h+=`<div class="fact wide"><b>${esc(AUM[n.id].replace(/^más de |^alrededor de /,""))}</b><span>en ahorros e inversiones de terceros que administra</span></div>`;
+    else if(!n.nominal) h+=`<div class="fact wide"><b style="color:${col}">${fmtRev(n.rev)}</b><span>factura por año${n.est?" (estimado)":""}</span></div>`;
+    if(n.type==="fund") h+=`<div class="fact"><b>${fundsHeld(n).length}</b><span>empresas de este mapa donde es accionista</span></div>`;
+    else h+=`<div class="fact"><b>${n.leaves.length}</b><span>marcas en este mapa</span></div><div class="fact"><b>${n.arLeaves.length}</b><span>se consiguen en Argentina</span></div>`;
+    h+=`<div class="fact"><b>${esc((n.c||"—").replace(/ \(privada\)/,""))}</b><span>país</span></div><div class="fact"><b>${n.l?"Sí":"No"}</b><span>cotiza en bolsa</span></div></div>`;
+    if(n.note) h+=`<h4>En pocas palabras</h4><p>${esc(n.note)}</p>`;
+    if(n.rubros&&n.rubros.length) h+=`<h4>${n.rubros.length===1?"Tiene marcas en 1 rubro":"Tiene marcas en "+n.rubros.length+" rubros"}</h4><div class="pills">${n.rubros.map(r=>`<button class="pill" type="button" data-tab="${r}">${esc(SHORT[r])} <span style="color:var(--muted)">${n.rub.get(r).length}</span></button>`).join("")}</div>`;
+    const ties=LK.filter(L=>within(L.from,n)||within(L.to,n));
+    if(ties.length) h+=`<h4>Conexiones con otras empresas</h4><ul class="ties" style="border:0;padding:0;margin:0">${ties.map(L=>`<li><span class="k" style="background:${L.kind==="stake"?"var(--gold)":L.kind==="pending"?"var(--coral)":"var(--muted)"}"></span><span>${tieText(L,n)}</span></li>`).join("")}</ul>`;
+    if(n.type!=="fund"&&n.l) h+=`<h4>¿Y quién es dueño de ${esc(n.name)}?</h4><p>Cotiza en bolsa, así que tiene miles de accionistas. ${n.us?"Entre los más grandes casi siempre aparecen tres fondos: <b>Vanguard</b>, <b>BlackRock</b> y <b>State Street</b>.":"Entre ellos suelen figurar fondos globales como <b>BlackRock</b>."}</p>`;
+    if(n.type==="fund") h+=`<p class="note">Estos fondos invierten los ahorros de millones de personas en acciones de todas las empresas grandes de la bolsa. Por eso aparecen como accionistas en casi todos lados. Votan en las asambleas, pero no manejan las empresas en el día a día.</p>`;
+  }
+  drawer.innerHTML=h; drawer.hidden=false; scrim.hidden=false; drawer.scrollTop=0;
+  drawer.querySelector("#dClose").onclick=()=>closeDrawer();
+  drawer.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ const x=byId.get(b.dataset.go); if(topOf(x).s!==state.sector||!x.top) jumpTo(x); else openDrawer(x); });
+  drawer.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>jumpTo(byId.get(b.dataset.jump),b.classList.contains("lk")));
+  drawer.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ closeDrawer(); goCompany(t,b.dataset.tab); });
+  drawer.querySelectorAll("[data-allof]").forEach(b=>b.onclick=()=>{ closeDrawer(); const x=byId.get(b.dataset.allof); state.open.add(x.id); const k=isMulti(x)?"varios":homeTab(x); setSector(k); state.open.add(x.id); rerenderCard(x.id); scrollCard(x); });
+  drawer.querySelector("#dClose").focus({preventScroll:true});
+}
+function closeDrawer(silent){ drawer.hidden=true; scrim.hidden=true; }
+scrim.onclick=()=>closeDrawer();
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!drawer.hidden) closeDrawer(); });
+
+/* ---------- Búsqueda ---------- */
+const q=document.getElementById("q"), res=document.getElementById("results");
+let hits=[],hi=0;
+function search(){
+  const s=norm(q.value.trim()); if(!s){ res.hidden=true; return; }
+  hits=all.filter(n=>norm(n.name).includes(s)).sort((a,b)=>(norm(a.name).startsWith(s)?0:1)-(norm(b.name).startsWith(s)?0:1)||a.name.length-b.name.length).slice(0,8); hi=0;
+  res.innerHTML=hits.length? hits.map((n,i)=>`<button class="res${i?"":" on"}" type="button" data-id="${esc(n.id)}"><span class="nm">${esc(n.name)}</span><span class="ow">${n.top?"empresa":"de "+esc(topOf(n).name)}</span></button>`).join("")
+    : `<div class="empty">No está en el mapa. Probá con otra marca.</div>`;
+  res.hidden=false;
+}
+q.addEventListener("input",search);
+q.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ res.hidden=true; return; }
+  if(res.hidden||!hits.length) return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); hi=(hi+(e.key==="ArrowDown"?1:-1)+hits.length)%hits.length; res.querySelectorAll(".res").forEach((b,i)=>b.classList.toggle("on",i===hi)); }
+  if(e.key==="Enter"){ e.preventDefault(); pick(hits[hi]); }
+});
+res.addEventListener("click",e=>{ const b=e.target.closest(".res"); if(b) pick(byId.get(b.dataset.id)); });
+document.addEventListener("click",e=>{ if(!e.target.closest(".search")) res.hidden=true; });
+function pick(n){ res.hidden=true; q.value=""; q.blur(); jumpTo(n); }
+
+/* ---------- Inicio ---------- */
+const brandsTotal=d3sum(tops.map(t=>t.leaves.length)), arTot=d3sum(tops.map(t=>t.arLeaves.length));
+document.getElementById("foot").innerHTML=`En total: ${tops.filter(t=>t.type!=="fund").length} empresas y ${brandsTotal} marcas, de las cuales ${arTot} se consiguen en Argentina. Las marcas aparecen con su nombre, no con su logo. La facturación es aproximada (último año disponible); en empresas que no cotizan en bolsa es una estimación. No están todas las empresas del mundo. Datos revisados al 30 de septiembre de 2026.`;
+renderTabs(); renderSector();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>renderSector());
+</script>
+
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script></body></html>
