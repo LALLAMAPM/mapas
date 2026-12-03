@@ -1,4 +1,4 @@
-<!doctype html><html><head><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Presupuesto"><meta name="theme-color" content="#F7F1E3"><meta name="color-scheme" content="light"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.NUBE={tab:"presupuesto"};</script><script src="nube.js?v=1"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Presupuesto"><meta name="theme-color" content="#F7F1E3"><meta name="color-scheme" content="light"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.NUBE={tab:"presupuesto"};</script><script src="nube.js?v=2"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>PRESUPUESTO</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -1112,7 +1112,21 @@
     st.textContent = 'Última vez: ' + (hoy ? 'hoy' : DIA_NOM[d.getDay()] + ' ' + d.getDate() + ' de ' + MES_NOM[d.getMonth()]) +
       ' a las ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + '.';
   }
-  function sincronizar(){
+  /* la planilla Finanzas se actualiza sola cuando cambia algo */
+  function firma(){
+    var t = JSON.stringify([S.movs, S.tras, S.ctas && S.ctas.cuentas, cats(), medios()]), h = 0;
+    for(var i=0;i<t.length;i++){ h = (h * 31 + t.charCodeAt(i)) | 0; }
+    return t.length + ':' + h;
+  }
+  function cambio(){
+    if(!S.ready || !S.cfg || !S.ctas) return;
+    clearTimeout(cambio._t);
+    cambio._t = setTimeout(function(){
+      var v = null; try{ v = localStorage.getItem('pres-sync-sig'); }catch(e){}
+      if(v !== firma()) sincronizar(true);
+    }, 15000);
+  }
+  function sincronizar(auto){
     if(S.sync || !S.ready) return;
     var usar = (window.claude && window.claude.use) ? window.claude.use('mcp') : Promise.resolve(null);
     S.sync = true; pintarSync();
@@ -1159,12 +1173,13 @@
     }).then(function(){
       var ahora = new Date().toISOString();
       S.sync = false; S.sheet = {ultimo: ahora}; pintarSync();
-      toast('Planilla actualizada');
+      if(!auto) toast('Planilla actualizada');
+      try{ localStorage.setItem('pres-sync-sig', firma()); }catch(e){}
       if(S.db) S.db.doc('config/sheet').set({ultimo: ahora}).catch(function(){});
     }).catch(function(e){
       S.sync = false; pintarSync();
       var c = e && e.code;
-      toast(c === 'vieja' ? 'Importá primero la planilla nueva que te pasé'
+      if(!auto) toast(c === 'vieja' ? 'Importá primero la planilla nueva que te pasé'
           : c === 'sin_mcp' || c === 'not_granted' ? 'Tenés que permitir Google Sheets'
           : c === 'server_not_connected' ? 'Google Sheets no está conectado'
           : c === 'rate_limited' ? 'Esperá un momento y probá de nuevo'
@@ -1275,7 +1290,7 @@
   $('mvFecha').value = S.mv.fecha;
   $('mvFecha').addEventListener('change', function(){ S.mv.fecha = this.value || hoyISO(); });
   $('mvSave').addEventListener('click', guardarTraspaso);
-  $('syncBtn').addEventListener('click', sincronizar);
+  $('syncBtn').addEventListener('click', function(){ sincronizar(false); });
   $('fecha').addEventListener('change', function(){ S.fecha = this.value || hoyISO(); pintarDias(); });
   ['Gasto','Ingreso','Ahorro'].forEach(function(t){ $('t'+t).addEventListener('click', function(){ setTipo(t); }); });
   $('save').addEventListener('click', guardar);
@@ -1344,6 +1359,7 @@
       S.ready = !!S.cfg;
       pintarChips(); pintarMedios(); pintarHeader(); pintarSync(); usdPrecioDeCfg();
       if(S.tab==='mes') pintarMes();
+      cambio();
     });
     db.doc('config/cuentas').onSnapshot(function(snap){
       S.ctas = snap.exists ? JSON.parse(JSON.stringify(snap.data()||null)) : null;
@@ -1359,6 +1375,7 @@
       if(S.tab==='cuentas') pintarCuentasPantalla();
       pintarCuentas();
       if(S.tab==='mover') pintarMover(); else { pintarMvPills(); pintarUsdCuentas(); pintarUsd(); }
+      cambio();
     });
     db.doc('config/sheet').onSnapshot(function(snap){
       S.sheet = snap.exists ? JSON.parse(JSON.stringify(snap.data()||null)) : null;
@@ -1368,11 +1385,13 @@
       S.tras = qs.docs.map(function(d){ var o = Object.assign({}, JSON.parse(JSON.stringify(d.data()||null))); o.id = d.id; return o; })
         .filter(function(o){ return !S.borrados['t'+o.id]; });
       if(S.tab==='mover') pintarMvLista();
+      cambio();
     }, function(){});
     db.collection('movimientos').orderBy('fecha','desc').limit(1000).onSnapshot(function(qs){
       S.movs = qs.docs.map(function(d){ var o = Object.assign({}, JSON.parse(JSON.stringify(d.data()||null))); o.id = d.id; return o; })
         .filter(function(o){ return !S.borrados['m'+o.id]; });
       pintarHeader(); pintarChips(); if(S.tab==='mes') pintarMes();
+      cambio();
     }, function(){ toast('Se cortó la conexión con tus datos'); });
   });
 })();
