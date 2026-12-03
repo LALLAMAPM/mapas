@@ -51,7 +51,7 @@
     var d = document.createElement('div');
     d.id = 'nubeIn';
     d.style.cssText = 'position:fixed;inset:0;z-index:999;background:#F7F1E3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;font-family:Manrope,-apple-system,sans-serif;color:#1A1611';
-    d.innerHTML = '<div style="font-size:22px;font-weight:700;letter-spacing:-.02em">' + (document.title || 'App') + '</div>' +
+    d.innerHTML = '<div style="font-size:22px;font-weight:700;letter-spacing:-.02em">' + (CFG.nombre || document.title || 'App') + '</div>' +
       '<button type="button" style="border:0;border-radius:14px;padding:15px 22px;font:inherit;font-size:16px;font-weight:700;background:#C2410C;color:#FFFBF2;cursor:pointer">Entrar con Google</button>';
     d.querySelector('button').addEventListener('click', function(){ entrar(false); });
     (document.body || document.documentElement).appendChild(d);
@@ -175,7 +175,7 @@
   function snapDoc(k){
     var d = docs[k], i = k.lastIndexOf('/');
     var data = d && d.data != null ? d.data : null;
-    return {id: k.slice(i + 1), exists: data !== null, data: function(){ return clon(data); }};
+    return {id: k.slice(i + 1), exists: data !== null, data: function(){ return clon(data); }, metadata: {fromCache: false, hasPendingWrites: false}};
   }
   function DocRef(k){
     return {
@@ -216,7 +216,7 @@
         out.sort(function(a, b){ var x = a.data()[c], y = b.data()[c]; return x === y ? 0 : (x < y ? -s : s); });
       }
       if(lim) out = out.slice(0, lim);
-      return {docs: out, size: out.length, empty: !out.length, forEach: function(fn){ out.forEach(fn); }};
+      return {docs: out, size: out.length, empty: !out.length, forEach: function(fn){ out.forEach(fn); }, metadata: {fromCache: false, hasPendingWrites: false}};
     }
     var q = {
       orderBy: function(c, dir){ return Query(col, [c, dir || 'asc'], lim, filtros); },
@@ -247,11 +247,13 @@
     callTool: function(server, tool, a){
       if(server !== 'Google Sheets') return Promise.reject({code:'not_granted'});
       a = a || {};
-      var r = encodeURIComponent(a.range || '');
-      if(tool === 'get_values') return pedirOtra(a.spreadsheetId, 'GET', '/values/' + r);
-      if(tool === 'update_values') return pedirOtra(a.spreadsheetId, 'PUT', '/values/' + r + '?valueInputOption=USER_ENTERED', {values: a.values});
-      if(tool === 'append_values') return pedirOtra(a.spreadsheetId, 'POST', '/values/' + r + ':append?valueInputOption=USER_ENTERED', {values: a.values});
-      return Promise.reject({code:'not_granted'});
+      var r = encodeURIComponent(a.range || ''), p;
+      if(tool === 'get_values') p = pedirOtra(a.spreadsheetId, 'GET', '/values/' + r);
+      else if(tool === 'update_values') p = pedirOtra(a.spreadsheetId, 'PUT', '/values/' + r + '?valueInputOption=USER_ENTERED', {values: a.values});
+      else if(tool === 'append_values') p = pedirOtra(a.spreadsheetId, 'POST', '/values/' + r + ':append?valueInputOption=USER_ENTERED', {values: a.values});
+      else return Promise.reject({code:'not_granted'});
+      // el conector devolvía la respuesta dentro de "payload": se entrega de las dos formas
+      return p.then(function(x){ return Object.assign({payload: x}, x); });
     }
   };
 
@@ -263,18 +265,73 @@
     }
   };
 
+  /* ---------- la app viene cifrada: se abre con la clave que está en tu planilla ---------- */
+  var CLAVE = 'nube:clave';
+  function b64(s){ var b = atob(s), u = new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i] = b.charCodeAt(i); return u; }
+  function clave(){
+    var c = null; try{ c = localStorage.getItem(CLAVE); }catch(e){}
+    if(c) return Promise.resolve(c);
+    return pedir('GET', '/values/' + encodeURIComponent('clave!A1')).then(function(r){
+      var v = r.values && r.values[0] && r.values[0][0];
+      if(!v) throw {code:'sin_clave'};
+      try{ localStorage.setItem(CLAVE, v); }catch(e){}
+      return v;
+    });
+  }
+  function descifrar(k){
+    return fetch('app.enc', {cache: 'no-cache'}).then(function(r){ if(!r.ok) throw {code:'sin_app'}; return r.arrayBuffer(); })
+      .then(function(buf){
+        return crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']).then(function(key){
+          var u = new Uint8Array(buf);
+          return crypto.subtle.decrypt({name:'AES-GCM', iv: u.slice(0, 12)}, key, u.slice(12));
+        });
+      }).then(function(plano){ return new TextDecoder().decode(plano); });
+  }
+  /* lo que la app guardaba en el teléfono se copia la primera vez */
+  function sembrarLocal(){
+    Object.keys(docs).forEach(function(k){
+      if(k.indexOf('local/') !== 0 || docs[k].data == null) return;
+      var key = k.slice(6);
+      try{ if(localStorage.getItem(key) === null) localStorage.setItem(key, String(docs[k].data)); }catch(e){}
+    });
+  }
+  function oyentesFijos(){
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) sincronizar(); });
+    window.addEventListener('online', sincronizar);
+  }
+  var abierta = false;
+  function abrir(){
+    if(abierta) return;
+    clave().then(descifrar).then(function(html){
+      if(abierta) return;
+      abierta = true;
+      sembrarLocal();
+      document.open(); document.write(html); document.close();
+      oyentesFijos();
+    }, function(e){
+      if(e && e.code === 'sin_token') necesitaEntrar();
+    });
+  }
+
   /* ---------- arranque ---------- */
   if(Object.keys(docs).length){ listo = true; }
   function sincronizar(){
-    if(!navigator.onLine) return;
-    if(!token()){ necesitaEntrar(); return; }
-    cargar().then(subir, function(e){ if(e && e.code === 'sin_token') necesitaEntrar(); });
+    if(!navigator.onLine) return Promise.resolve();
+    if(!token()){ necesitaEntrar(); return Promise.resolve(); }
+    return cargar().then(subir, function(e){ if(e && e.code === 'sin_token') necesitaEntrar(); });
   }
-  sincronizar();
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) sincronizar(); });
-  window.addEventListener('online', sincronizar);
+  var conClave = false; try{ conClave = !!localStorage.getItem(CLAVE); }catch(e){}
+  if(!token()){
+    // sin sesión: con internet se entra con Google (solo, si ya entraste antes); sin internet se abre lo guardado
+    if(!necesitaEntrar() && conClave) abrir();
+  } else if(!listo){
+    // primera vez: se espera a tener los datos antes de abrir la app
+    sincronizar().then(abrir, abrir);
+  } else {
+    abrir();
+    sincronizar();
+  }
+  oyentesFijos();
 
-  if('serviceWorker' in navigator){
-    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-  }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 })();
