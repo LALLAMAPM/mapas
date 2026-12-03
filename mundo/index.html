@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Países y capitales</title>
-<link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mapas">
+<meta name="apple-mobile-web-app-title" content="Mundo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FBF5E6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,7 +97,6 @@ h2{font-size:16px;font-weight:800;margin:18px 0 8px}
 <div class="app">
   <div class="mapbox" id="mapbox">
     <canvas id="map" role="img" aria-label="Mapa del mundo con países y capitales"></canvas>
-    <a class="homebtn" href="../" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11 L12 3 L21 11 M6 9 V20 H18 V9" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
     <div class="ctrl">
       <button id="zin" aria-label="Acercar">+</button>
       <button id="zout" aria-label="Alejar">−</button>
@@ -368,6 +367,6 @@ fetch('mundo.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}
 }).catch(()=>{panel.innerHTML='<p class="err">No se pudo cargar el mapa. Recargá la página.</p>'});
 }
 </script>
-<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
