@@ -415,8 +415,7 @@ function armarCon(an, mod, glb){
   }
   if(glb){
     glb.raiz.userData.tipo = "glb"; grupo.add(glb.raiz); mallas.push({m:glb.raiz, corte:null, base:glb.raiz.position.clone(), dir:new THREE.Vector3(), glb:true});
-    if(!glb.parches) glb.parches = parches(an, glb);
-    glb.parches.forEach(function(pz){
+    if(false) glb.parches.forEach(function(pz){
       var m = new THREE.Mesh(pz.g, mat(CARNE[an.id], 1, an, [0,0,0]));
       m.material.userData.u.uInf.value = 0.012; m.userData.corte = pz.c; m.userData.parche = true;
       grupo.add(m); mallas.push({m:m, corte:pz.c, base:new THREE.Vector3(), dir:new THREE.Vector3(), parche:true});
@@ -459,7 +458,7 @@ function pintar3d(){
       } else if(o.parche){
         visible = !sep && !hayIn; m.material.visible = ve;
       } else if(m.userData.carne !== undefined){
-        if(hayGLB){ visible = sep; m.material.visible = true; }
+        if(hayGLB){ visible = sep || !hayIn; m.material.visible = ve; m.material.userData.u.uInf.value = sep ? 0 : 0.015; }
         else m.material.visible = ve;
       }
       if(S.sel === c) glow = 0x3a1405;
@@ -477,7 +476,12 @@ function pintar3d(){
   });
 }
 
-window.__cortes = {mallas:function(){ return mallas; }, dibujar:function(){ render.render(escena, camara); }};
+window.__cortes = {mallas:function(){ return mallas; }, dibujar:function(){ render.render(escena, camara); },
+  exportar:function(id){ return cargarGLB(A.filter(function(x){ return x.id === id; })[0]).then(function(g){ var P = [], I = [], base = 0, v = new THREE.Vector3();
+    g.mallas.forEach(function(me){ var ps = me.geometry.attributes.position, ix = me.geometry.index;
+      for(var i = 0; i < ps.count; i++){ v.fromBufferAttribute(ps, i).applyMatrix4(me.matrixWorld); P.push(+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)); }
+      var n = ix ? ix.count : ps.count; for(var t = 0; t < n; t++) I.push(base + (ix ? ix.getX(t) : t)); base += ps.count; });
+    return {p:P, i:I}; }); }};
 function camaraPos(){
   var c = S.cam, asp = camara.aspect || 1, r = c.r * Math.pow(Math.max(1, 1.3 / asp), 0.85);
   camara.position.set(S.mira.x + r * Math.sin(c.t) * Math.cos(c.f), S.mira.y + r * Math.cos(c.t), S.mira.z + r * Math.sin(c.t) * Math.sin(c.f));
