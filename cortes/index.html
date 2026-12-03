@@ -78,7 +78,7 @@ var CAT = {
 };
 // p: centro [x,y,z]  s: tamaño [x,y,z]  g: forma (b caja, e esfera, c cilindro, t toro)  in: va por dentro
 var A = [
-{ id:"vaca", n:"Vaca", piel:0xE9DCC4, osc:0x3A2E26, cam:{r:9.2,t:0.95,f:1.15}, mira:[0.2,1.6,0],
+{ id:"vaca", n:"Vaca", piel:0xE9DCC4, osc:0x3A2E26, cam:{r:7.6,t:1.22,f:1.3}, mira:[0.4,1.45,0],
   nota:"Proporciones didácticas, no anatómicas. Los cortes son los de la carnicería argentina.",
   neutras:[
     ["piel",[2.75,1.95,0],[0.62,0.6,0.72]],["piel",[3.18,1.78,0],[0.4,0.42,0.56]],["osc",[3.39,1.76,0],[0.05,0.3,0.44]],
@@ -122,7 +122,7 @@ var A = [
     {id:"lengua",n:"Lengua",a:"",cat:"achura",in:1,ps:[[[3.0,1.66,0],[0.6,0.1,0.22]]],t:"Músculo dentro de la boca.",tip:"<b>Hervida y a la vinagreta</b>."},
     {id:"sesos",n:"Sesos",a:"",cat:"achura",in:1,g:"e",ps:[[[2.72,2.08,0],[0.2,0.14,0.2]]],t:"Muy delicados y suaves.",tip:"<b>Rebozados</b> o en buñuelos."}
   ]},
-{ id:"cerdo", n:"Cerdo", piel:0xF0C9B8, osc:0x8C5A4A, cam:{r:8.2,t:0.95,f:1.15}, mira:[0.2,1.3,0],
+{ id:"cerdo", n:"Cerdo", piel:0xF0C9B8, osc:0x8C5A4A, cam:{r:7,t:1.22,f:1.3}, mira:[0.3,1.25,0],
   nota:"Las proporciones son didácticas. En el cerdo casi todo va a la parrilla o al horno.",
   neutras:[
     ["piel",[2.35,1.6,0],[0.6,0.6,0.7]],["piel",[2.78,1.48,0],[0.32,0.32,0.4]],["osc",[2.95,1.48,0],[0.04,0.24,0.32]],
@@ -143,7 +143,7 @@ var A = [
     {id:"rinon_c",n:"Riñones",a:"",cat:"achura",in:1,g:"e",ps:[[[-0.2,1.58,0.2],[0.12,0.09,0.09]],[[-0.2,1.58,-0.2],[0.12,0.09,0.09]]],t:"Pegados al lomo, por dentro.",tip:"<b>Al jerez</b> o a la parrilla."},
     {id:"chinchu_c",n:"Chinchulines",a:"",cat:"achura",in:1,g:"t",ps:[[[-0.4,1.15,0],[0.2,0.2,0.05],[1.57,0,0]]],t:"El intestino; también se usa como tripa de chorizo.",tip:"<b>Crocantes</b> a la parrilla."}
   ]},
-{ id:"cordero", n:"Cordero", piel:0xF4ECDD, osc:0x3A2E26, cam:{r:8,t:0.95,f:1.15}, mira:[0.2,1.45,0],
+{ id:"cordero", n:"Cordero", piel:0xF4ECDD, osc:0x3A2E26, cam:{r:6.6,t:1.22,f:1.3}, mira:[0.3,1.35,0],
   nota:"El cordero se corta en pocas piezas grandes. Muchas veces se hace entero a la cruz.",
   neutras:[
     ["osc",[2.3,1.95,0],[0.5,0.48,0.5]],["osc",[2.62,1.8,0],[0.3,0.3,0.34]],
@@ -161,7 +161,7 @@ var A = [
     {id:"rinon_o",n:"Riñones",a:"",cat:"achura",in:1,g:"e",ps:[[[-0.3,1.78,0.18],[0.1,0.08,0.08]],[[-0.3,1.78,-0.18],[0.1,0.08,0.08]]],t:"Dos, pegados al lomo.",tip:"<b>Al ajillo</b> o en brochettes."},
     {id:"higado_o",n:"Hígado",a:"",cat:"achura",in:1,g:"e",ps:[[[0.55,1.4,0.12],[0.22,0.1,0.2]]],t:"Tierno y suave.",tip:"<b>Encebollado</b> o a la plancha."}
   ]},
-{ id:"pescado", n:"Pescado", piel:0xC9D6DF, osc:0x2F4658, cam:{r:8.4,t:1.05,f:1.2}, mira:[0.1,1.6,0],
+{ id:"pescado", n:"Pescado", piel:0xC9D6DF, osc:0x2F4658, cam:{r:6.4,t:1.25,f:1.3}, mira:[0.1,1.65,0],
   nota:"Un pescado redondo, tipo salmón o dorado. En los planos, como el lenguado, el corte es distinto.",
   neutras:[
     ["osc",[2.3,1.78,0.24],[0.14,0.14,0.1]],["osc",[2.3,1.78,-0.24],[0.14,0.14,0.1]],
@@ -229,7 +229,7 @@ function cargarModelo(id){
 }
 var ORG = {higado:0x5A1E1A, corazon:0x7A2420, rinones:0x6B2A22, mollejas:0xE6CFC0, chinchulines:0xE3C7B5, tripa:0xD9B8A6, sesos:0xE8C9C0, huevas:0xF08A3C};
 var AN_N = {vaca:0, cerdo:1, cordero:2, pescado:3};
-var CARNE = {vaca:0x5C1917, cerdo:0xA85C52, cordero:0x6E2420, pescado:0xD8794E};
+var CARNE = {vaca:0x6A2421, cerdo:0xB26A5E, cordero:0x74302A, pescado:0xD8794E};
 var GLSL_RUIDO = [
 "varying vec3 vObj; uniform float uModo, uAn; uniform vec3 uOff, uCol;",
 "float hs(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }",
@@ -275,8 +275,8 @@ var GLSL_RUIDO = [
 "  float lin = smoothstep(0.93, 0.99, b);",
 "  h = lin; return mix(base * (0.92 + 0.15 * v), vec3(0.98, 0.90, 0.82), lin * 0.85);",
 " }",
-" float m = fbm(P * vec3(14.0, 24.0, 14.0) + fbm(P * 4.0) * 1.5);",
-" float gr = smoothstep(0.62, 0.68, m) * (uAn < 0.5 ? 0.65 : 0.4);",
+" float m = abs(fbm(P * vec3(5.0, 9.0, 5.0) + fbm(P * 3.0) * 1.2) - 0.5);",
+" float gr = smoothstep(0.03, 0.0, m) * (uAn < 0.5 ? 0.7 : 0.45);",
 " float fib = fbm(P * vec3(30.0, 60.0, 30.0));",
 " h = gr * 0.6 + fib * 0.4;",
 " vec3 c = base * (0.85 + 0.22 * v) * (0.94 + 0.1 * fib);",
@@ -284,8 +284,8 @@ var GLSL_RUIDO = [
 "}"].join("\n");
 function bordesShader(sh){
   Object.assign(sh.uniforms, this.userData.u);
-  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vObj; uniform vec3 uOff;")
-    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position + uOff;");
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vObj; uniform vec3 uOff; uniform float uInf;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position + uOff; transformed += objectNormal * uInf;");
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + GLSL_RUIDO + "\nfloat hAlt;")
     .replace("#include <color_fragment>", "#include <color_fragment>\n" +
       "hAlt = 0.0;\n" +
@@ -304,7 +304,7 @@ function bordesShader(sh){
 function mat(col, modo, an, off){
   var m = new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.8, metalness:0, transparent:true});
   m.extensions = {derivatives:true};
-  m.userData.u = {uModo:{value:modo}, uAn:{value:AN_N[an.id] || 0}, uOff:{value:new THREE.Vector3(off[0], off[1], off[2])}, uCol:{value:new THREE.Color(col)}};
+  m.userData.u = {uModo:{value:modo}, uAn:{value:AN_N[an.id] || 0}, uOff:{value:new THREE.Vector3(off[0], off[1], off[2])}, uCol:{value:new THREE.Color(col)}, uInf:{value:0}};
   m.onBeforeCompile = bordesShader;
   return m;
 }
@@ -322,8 +322,10 @@ function armarCon(an, mod){
     Object.keys(mod).forEach(function(id){
       var p = mod[id], c = null;
       if(id !== "_piel" && id !== "_osc") c = an.cortes.filter(function(x){ return x.id === id; })[0];
-      var m = new THREE.Mesh(p.g, mat(id === "_osc" ? an.osc : an.piel, id === "_osc" ? 2 : 0, an, p.c));
-      m.userData.carne = CARNE[an.id];
+      var osc = /osc$/.test(id);
+      var m = new THREE.Mesh(p.g, mat(c ? CARNE[an.id] : (osc ? an.osc : an.piel), c ? 1 : (osc ? 2 : 0), an, p.c));
+      if(c){ m.userData.carne = CARNE[an.id]; m.material.userData.u.uInf.value = 0.025; }
+      else m.userData.tipo = /^_c/.test(id) ? "cascara" : "resto";
       m.position.set(p.c[0], p.c[1], p.c[2]);
       m.userData.corte = c; poner(m, c, p.c);
     });
@@ -362,14 +364,15 @@ function pintar3d(){
       if(c.in){
         if(!S.dentro && S.sel !== c) visible = false;
       } else if(m.userData.carne !== undefined){
-        u.uModo.value = ve ? 1 : 0;
-        u.uCol.value.setHex(ve ? m.userData.carne : A[S.a].piel);
+        m.material.visible = ve;
       }
       if(S.sel === c) glow = 0x3a1405;
       var hayIn = S.dentro || (S.sel && S.sel.in);
       if(hayIn && !c.in) op = 0.12;
     } else {
       op = (S.dentro || (S.sel && S.sel.in)) ? 0.1 : 1;
+      if(m.userData.tipo === "cascara") m.material.visible = S.sep < 0.05;
+      else if(m.userData.tipo === "resto") m.material.visible = S.sep >= 0.05;
     }
     m.visible = visible;
     m.material.emissive.setHex(glow);
