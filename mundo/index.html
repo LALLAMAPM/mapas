@@ -140,7 +140,7 @@ function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(window.deviceP
 function setVB(v){vb=v;sched()}
 const D2R=Math.PI/180;
 function kMin(){return Math.min(W,H)*0.44}
-function clampK(k){return Math.min(R*W/60,Math.max(kMin(),k))}
+function clampK(k){return Math.min(R*W/60,kMin()*140,Math.max(kMin(),k))}
 function fit(b,pad,minW){const ll=inv((b.x0+b.x1)/2,(b.y0+b.y1)/2);
   const aw=Math.max((b.x1-b.x0)*(1+pad*2),minW||900)/R,ah=Math.max((b.y1-b.y0)*(1+pad*2),1)/R;
   return{lam:ll[0],phi:ll[1],k:clampK(Math.min(W/aw,H/ah))}}
@@ -188,11 +188,13 @@ function draw(){
   const pr=(lam,phi)=>{const cp=Math.cos(phi),dl=lam-l0,cd=Math.cos(dl);let x=cp*Math.sin(dl),y=c0*Math.sin(phi)-s0*cp*cd;const z=s0*Math.sin(phi)+c0*cp*cd;
     if(z<0){const n=Math.hypot(x,y)||1;x/=n;y/=n}return[cx+k*x,cy-k*y,z]};
   const pathLL=o=>{const p=new Path2D();for(const a of o){let q=pr(a[0],a[1]);p.moveTo(q[0],q[1]);for(let i=2;i<a.length;i+=2){q=pr(a[i],a[i+1]);p.lineTo(q[0],q[1])}p.closePath()}return p};
-  const visO=o=>{const c=o.ctr;const d=Math.acos(Math.max(-1,Math.min(1,s0*Math.sin(c[1])+c0*Math.cos(c[1])*Math.cos(c[0]-l0))));return d<Math.PI/2+o.rad};
+  const vista=Math.asin(Math.min(1,Math.hypot(W,H)/2/k))*1.15,grande=k>Math.hypot(W,H)*0.6;
+  const visO=o=>{const c=o.ctr;const d=Math.acos(Math.max(-1,Math.min(1,s0*Math.sin(c[1])+c0*Math.cos(c[1])*Math.cos(c[0]-l0))));return d<Math.min(Math.PI/2,vista)+o.rad};
   // mar y sombra del globo
+  if(grande){ctx.fillStyle='#F3EAD6';ctx.fillRect(0,0,W,H);ctx.save()}else{
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.shadowColor='rgba(26,26,26,0.18)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;
   const g=ctx.createRadialGradient(cx-k*0.35,cy-k*0.4,k*0.1,cx,cy,k);g.addColorStop(0,'#FFFBF1');g.addColorStop(1,'#EADFC6');ctx.fillStyle=g;ctx.fill();ctx.restore();
-  ctx.save();ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.clip();ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.clip()}ctx.lineJoin='round';ctx.lineCap='round';
   // paralelos y meridianos
   ctx.strokeStyle='rgba(94,86,72,0.16)';ctx.lineWidth=1;ctx.beginPath();
   const line=pts=>{let on=false;for(const [la,ph] of pts){const q=pr(la,ph);if(q[2]<0){on=false;continue}if(!on){ctx.moveTo(q[0],q[1]);on=true}else ctx.lineTo(q[0],q[1])}};
@@ -209,7 +211,7 @@ function draw(){
   const hl=tab==='p'?(quiz?quiz.t:-1):sel;
   if(hl>=0&&tab!=='c'&&B[hl].sp&&vB.includes(B[hl])){ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.stroke(B[hl].sp)}
   ctx.restore();
-  ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.strokeStyle='rgba(26,26,26,0.5)';ctx.lineWidth=1.5;ctx.stroke();
+  if(!grande){ctx.beginPath();ctx.arc(cx,cy,k,0,Math.PI*2);ctx.strokeStyle='rgba(26,26,26,0.5)';ctx.lineWidth=1.5;ctx.stroke()}
   // ---- textos y marcas (solo del lado visible)
   const SP=pt=>{const ll=llOf(pt);const q=pr(ll[0],ll[1]);return q[2]>0.05?q:null};
   const boxes=[];const hit=r=>{for(const o of boxes)if(r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])return true;return false};
