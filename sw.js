@@ -1,4 +1,4 @@
-const V='mapas-v1';
+const V='mapas-v2';
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',
  'caba/','caba/index.html','caba/barrios.json','caba/calles.json','caba/subte.json',
  'mundo/','mundo/index.html','mundo/mundo.json'];
