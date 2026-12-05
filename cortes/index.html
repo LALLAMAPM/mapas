@@ -215,9 +215,17 @@ function geo(g){
 var bordeMat = new THREE.LineBasicMaterial({color:0x1A1611, transparent:true, opacity:0.55});
 
 var MODELOS = {}, OJOS = {vaca:[2.93,2.03,0.235,0.045], cerdo:[2.47,1.75,0.27,0.04], cordero:[2.45,2.04,0.18,0.035], pescado:[2.12,1.82,0.2,0.06]};
+/* los modelos van en texto (base64) para que anden igual en la app y en el artefacto */
+function binario(u){
+  return fetch(u + ".txt").then(function(r){ if(!r.ok) throw new Error(u); return r.text(); }).then(function(s){
+    var b = atob(s.replace(/\s+/g, "")), a = new Uint8Array(b.length);
+    for(var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a.buffer;
+  });
+}
 function cargarModelo(id){
   if(MODELOS[id]) return MODELOS[id];
-  MODELOS[id] = Promise.all([fetch("modelos/" + id + ".json").then(function(r){ return r.json(); }), fetch("modelos/" + id + ".bin").then(function(r){ return r.arrayBuffer(); })])
+  MODELOS[id] = Promise.all([fetch("modelos/" + id + ".json").then(function(r){ return r.json(); }), binario("modelos/" + id + ".bin")])
     .then(function(x){ var meta = x[0], buf = x[1], L = meta.lim, sp = [L[3]-L[0], L[4]-L[1], L[5]-L[2]], out = {};
       meta.piezas.forEach(function(p){
         var q = new Int16Array(buf, p.ov, p.nv * 3), pos = new Float32Array(p.nv * 3);
@@ -316,7 +324,7 @@ function cargarGLB(an){
   var cfg = GLB[an.id]; if(!cfg || !THREE.GLTFLoader) return Promise.resolve(null);
   if(GLBS[an.id]) return GLBS[an.id];
   GLBS[an.id] = new Promise(function(ok){
-    new THREE.GLTFLoader().load("modelos/" + cfg.f + ".glb", function(g){
+    binario("modelos/" + cfg.f + ".glb").then(function(buf){ new THREE.GLTFLoader().parse(buf, "", function(g){
       var o = g.scene; o.updateMatrixWorld(true);
       var b = new THREE.Box3().setFromObject(o), mn = b.min, mx = b.max;
       // la cabeza mira a +Z en los modelos; la paso a +X
@@ -332,7 +340,7 @@ function cargarGLB(an){
         ms.forEach(function(m){ if("metalness" in m) m.metalness = 0; m.transparent = true; if(m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.6); });
       } });
       ok({raiz:raiz, mallas:mallasG});
-    }, undefined, function(){ ok(null); });
+    }, function(){ ok(null); }); }, function(){ ok(null); });
   });
   return GLBS[an.id];
 }
